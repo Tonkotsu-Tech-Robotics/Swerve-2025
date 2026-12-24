@@ -3,7 +3,7 @@ from Utils.Constants import DRIVE_MOTOR_GEAR_RATIO, WHEEL_DIAMETER
 
 
 class SwerveModule:
-    def __init__(self, drive: SwerveMotor, steer: SwerveMotor, transport):
+    def __init__(self, drive: SwerveMotor, steer: SwerveMotor):
         self.drive = drive
         self.steer = steer
         self.module = (drive, steer)
