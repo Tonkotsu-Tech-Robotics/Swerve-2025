@@ -17,3 +17,10 @@ class SwerveModule:
         """
         self.steer.set_target_position(pos=steer_pos, vel=5) # Change velocity later, just a magic number for rn
         self.drive.set_target_position(pos=float("nan"), vel=drive_vel)
+
+    def command_list(self) -> list:
+        """
+        Creates a list of make_command instances (basically queued commands).
+        Makes it easier for upstream to parse (hopefully)
+        """
+        return [m.read_command() for m in self.module]
