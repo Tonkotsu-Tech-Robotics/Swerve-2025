@@ -29,8 +29,8 @@ class SwerveMotor:
         self.id = id
 
         # Reset the velocity and position when creating a new motor
-        self.positon: float = 0.0
-        self.velocity: float = 0.0
+        self._position: float = 0.0
+        self._velocity: float = 0.0
 
         # Latest command to push to the executor upstream
         self.runCmd = self.controller.make_query()
@@ -108,6 +108,14 @@ class SwerveMotor:
         """Store telemetry returned from the drive's transport cycle."""
         vals = result.values
         if moteus.Register.POSITION in vals:
-            self.position = vals[moteus.Register.POSITION]
+            self._position = vals[moteus.Register.POSITION]
         if moteus.Register.VELOCITY in vals:
-            self.velocity = vals[moteus.Register.VELOCITY]
+            self._velocity = vals[moteus.Register.VELOCITY]
+
+    @property
+    def position(self):
+        return self._position
+
+    @property
+    def velocity(self):
+        return self._velocity
