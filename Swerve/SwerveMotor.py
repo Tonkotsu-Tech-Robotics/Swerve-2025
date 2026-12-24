@@ -1,4 +1,5 @@
 import moteus
+from moteus.moteus import Result
 import moteus_pi3hat
 import math
 
@@ -74,6 +75,8 @@ class SwerveMotor:
                 accel_limit=self.accel_limit,
                 **kwargs
             )
+
+            return True
         except:
             print("An error occurred while setting target position.")
             if not self.stop():
@@ -89,3 +92,22 @@ class SwerveMotor:
             return True
         except:
             return False
+
+    def read_command(self):
+        """
+        Returns the queued command in self.runCmd and returns to a waiting state for the next command 
+        """
+        cmd = self.runCmd
+
+        # Resets the runCmd to a waiting state
+        self.runCmd = self.controller.make_query()
+
+        return cmd
+    
+    def apply_result(self, result: Result):
+        """Store telemetry returned from the drive's transport cycle."""
+        vals = result.values
+        if moteus.Register.POSITION in vals:
+            self.position = vals[moteus.Register.POSITION]
+        if moteus.Register.VELOCITY in vals:
+            self.velocity = vals[moteus.Register.VELOCITY]
