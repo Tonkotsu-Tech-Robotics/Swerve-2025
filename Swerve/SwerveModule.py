@@ -6,8 +6,8 @@ from wpimath.kinematics import SwerveModuleState
 from wpimath.kinematics import SwerveModulePosition
 from wpimath.geometry import Rotation2d
 import math
-from SwerveMotor import SwerveMotor
-from constants import DRIVE_MOTOR_GEAR_RATIO, WHEEL_DIAMETER
+from Swerve.SwerveMotor import SwerveMotor
+from Utils.Constants import DRIVE_MOTOR_GEAR_RATIO, WHEEL_DIAMETER
 
 
 class SwerveModule:
@@ -28,10 +28,30 @@ class SwerveModule:
 
         self.swerve_module_position = SwerveModulePosition(distance, angle)
         return self.swerve_module_position
+    
+    async def get_states(self) -> SwerveModuleState:
+        self.state.angle = await Rotation2d.fromRotations(await self.steer.position)  # revolutions
+        self.state.speed = await (await self.drive.velocity() / DRIVE_MOTOR_GEAR_RATIO * WHEEL_DIAMETER * math.pi)   # revolutions per second
+        return self.state
+    
+    async def set_states(self, desired_state: SwerveModuleState, transport: moteus.Transport):
+        current_angle: Rotation2d = await Rotation2d.fromRotations(await self.steer.position)
 
+        desired_state = desired_state.optimize(current_angle)
+
+        angle_to_set = desired_state.angle.degrees()/ 360.0  # Convert degrees to revolutions
+        await self.steer.setAngle(angle_to_set, transport)
+
+        velocity_to_set = desired_state.speed / (WHEEL_DIAMETER * math.pi) * DRIVE_MOTOR_GEAR_RATIO
+        await self.drive.setVelocity(velocity_to_set, transport)
+
+        self.state = desired_state
+
+    async def reset_drive_positions(self):
+        await self.drive.setPosition(0.0)
 
     # Sets the speed and angle of the swerve module (in motor revolutions)
-    async def set(self, speed: float, angle_deg: float, transport: moteus.Transport) -> list:
+    async def set(self, speed: float, angle_deg: float, transport: moteus.Transport) -> None:
         """
         Sets the speed and angle of the swerve module.
 
@@ -40,19 +60,10 @@ class SwerveModule:
         
         :return list: A list containing the results of setting the speed and angle.
         """
-        # Convert the angle from degrees to revolutions
-        # 1 revolution = 360 degrees, so we divide by 360
-        angle_rev = angle_deg / 360.0
 
-        # BE AWARE OF CONVERSIONS
-        steer_angle = await self.steer.setAngle(angle_rev, transport)
-        drive_velocity = await self.drive.setVelocity(speed, transport)
-
-        # Map the steer angle list and drive velocity list to a dictionary
-        return {
-            "steer_angle": steer_angle.position,
-            "drive_velocity": drive_velocity.velocity
-        }
+        # Set angle natively takes degrees 
+        await self.steer.setAngle(angle_deg, transport)
+        await self.drive.setVelocity(speed, transport)
 
     # Stops the swerve module
     async def stop(self):
