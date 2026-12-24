@@ -5,12 +5,11 @@ import math
 """
 A swerve motor class
 
-Defines all the functions required for motor movement using the moteus library.
+Defines all the functions required to execute motor commands using the moteus library.
 """
 class SwerveMotor:
     def __init__(self,
                  id: int,
-                 bus: int,
                  transport: moteus_pi3hat.Pi3HatRouter,
                  accel_limit: float=20.0,
                  velocity_limit: float=20.0,
@@ -19,212 +18,74 @@ class SwerveMotor:
         Constructs a swerve motor instance.
 
         :param id (int): Moteus controller ID (set in the UI).
-        :param bus (int): Moteus CAN bus ID (set physically in what port its connected to)
         :param transport (Pi3HatRouter): Transport object.
         :param accel_limit (float): Acceleration limit in rev/s².
         :param velocity_limit (float): Velocity limit in rev/s.
         :param watchdog_timeout (float): Timeout before function stops running (if you don't know how this param works, better not touch it).
         """
 
-        self.bus = bus # So this is the *literal* physical port where we connect up the can bus into. The way we have it set up is 1 bus per module
+        self.controller = moteus.Controller(id=id, transport=transport)
         self.id = id
 
         # Reset the velocity and position when creating a new motor
         self.positon: float = 0.0
         self.velocity: float = 0.0
 
+        # Latest command to push to the executor upstream
+        self.runCmd = self.controller.make_query()
+
         # Set the local properties to be accessible from within the class.
         self.accel_limit = accel_limit
         self.velocity_limit = velocity_limit
         self.watchdog_timeout = watchdog_timeout
-        self.motor = moteus.Controller(id=id, transport=transport)
 
-    @property
-    def position(self):
+    def set_target_position(self, pos: float, vel: float, **kwargs) -> bool:
         """
-        Gives the current absolute motor position (relative to position 0).
-
-        :return float: The current absolute motor position in revolutions.
-        """
-
-        # Query the motor for its current state
-        result = self.motor.set_position(position=math.nan, query=True)
-
-        print(f"Motor {self.motor.id} position register is of type {type(result.values[moteus.Register.POSITION])}")
-
-        # Extract the position from the result
-        return result.values[moteus.Register.POSITION]
-
-    @property
-    def velocity(self) -> float:
-        """
-        Gives the current velocity
-
-        :return float: The current velocity of the motor in rev/s.
-        """
-
-        # Query the motor for its current state
-        result = await self.motor.set_position(position=math.nan, query=True)
-
-        # Extract the position from the result
-        return result.values[moteus.Register.VELOCITY]
-    
-    @property
-    def values(self) -> list:
-        """
-        Gives a list of properties exposed by the moteus library for reading or writing.
-        The full list can be found here:
-        https://github.com/mjbots/moteus/blob/main/lib/python/moteus/moteus.py#L149 (class code)
-        https://github.com/mjbots/moteus/blob/main/docs/reference.md#a2b-registers (descriptors)
+        Sets the position of a motor (can be any value, NaN disables specific position)
         
-        :returns [any]: A list of Register object properties
-        """
-        result = await self.motor.set_position(query=True)
-
-        return result.values
-
-    def setAngle(self, angle_deg: float, transport: moteus.Transport) -> bool:
-        """
-        A position mode function.
-        
-        Move to a target angle in degrees.
-        Returns boolean and retrived position after rotation
-
-        NOTE: If the wait_time parameter is not set, set_position will not fully run unless you manually implement asyncio.sleep().
-        It is better if you implement this yourself IF you have more than 1 motor.
-
-        :param angle_deg (float): An angle in degrees to move to. Will be converted to revolutions. Motor will move  to this angle relative to its current position, and with a max speed of what is set in self.velocity_limit in rev/s. It will reach this max speed in self.accel_limit in rev/s².
-        :param transport (moteus.Transport): The transport object to use for communication. Should be the same transport used in every motor.
-
-        :return bool: True if the angle was set successfully, False otherwise.
-        """
-
-        try:
-            angle_rev = angle_deg / 360.0
-
-            # degAngle = await self.position * 360
-
-            # if degAngle == None:
-            #     raise TypeError(
-            #         "Degree angle in setAngle function returned as type None")
-
-            # adjustedAngle = angle_rev  # temp angle for now, add calculations in later
-
-            await transport.cycle([self.motor.make_position(
-                position=angle_rev,
-                accel_limit=self.accel_limit,
-                velocity_limit=self.velocity_limit,
-                watchdog_timeout=self.watchdog_timeout
-            )])
-
-            return True
-        except Exception as e:
-            print(f"Error caught in setAngle function: {e}")
-            await self.emergency_stop(f"Error caught in setAngle function: {e}")
-            return False
-
-    def addToCurrentPos(self, position_val: float, transport: moteus.Transport) -> bool:
-        """
-        Move to a position in revolutions relative to current position.
-
-        NOTE: If the wait_time parameter is not set, set_position will not fully run unless you manually implement asyncio.sleep().
-        It is better if you implement this yourself IF you have more than 1 motor.
-
-        :param position_val (float): The position target to move to in revolutions. This will be added to the current position of the motor, not set as an absolute position.
-        :param transport (moteus.Transport): The transport object to use for communication. Should be the same transport used in every motor.
-
-        :return bool: True if the position was set successfully, False otherwise.
+        :param pos (float): The target position to go to, in motor revolutions
+        :param vel (float): The target velocity to go to, in motor revolutions/second
+        :param **kwargs (any): Additional arguments to put into the position command, check the moteus documentation for more details (https://mjbots.github.io/moteus/reference/python/)
         """
         try:
-            await transport.cycle([self.motor.make_position(
-                position=(position_val + self.position),
-                accel_limit=self.accel_limit,
-                velocity_limit=self.velocity_limit,
-                watchdog_timeout=self.watchdog_timeout)
-            ])
+            
+            if not isinstance(vel, (int, float)):
+                print("Target velocity is not a valid float/int type")
+                if not self.stop():
+                    print("Failed to stop")
+                return False
 
-            return True
-        except Exception as e:
-            print(f"Error caught in addToCurrentPosition function: {e}")
-            await self.emergency_stop(f"Error caught in addToCurrentPosition function: {e}")
+            if not isinstance(pos, (int, float)):
+                print("Target position is not a valid float/int type")
+                if not self.stop():
+                    print("Failed to stop")
+                return False
+
+            if vel > self.velocity_limit:
+                print("Velocity is set higher than the velocity limit. Either change the velocity limit (not recommended) or reduce the current set velocity.")
+                if not self.stop():
+                    print("Failed to stop")
+                return False
+
+            self.runCmd = self.controller.make_position(
+                position=pos,
+                velocity=vel,
+                velocity_limit=self.velocity_limit,
+                accel_limit=self.accel_limit,
+                **kwargs
+            )
+        except:
+            print("An error occurred while setting target position.")
+            if not self.stop():
+                print("Failed to stop")
             return False
 
-    def setPosition(self, position_val: float, transport: moteus.Transport ) -> bool:
+    def stop(self) -> bool:
         """
-        A position mode function.
-
-        Move to an absolute position in revolutions.
-
-        NOTE: If the wait_time parameter is not set, set_position will not fully run unless you manually implement asyncio.sleep().
-        It is better if you implement this yourself IF you have more than 1 motor that you want to run.
-
-        :param position_val (float): The position target to move to in revolutions.
-        :param transport (moteus.Transport): The transport object to use for communication.
-
-        :return bool: True if the position was set successfully, False otherwise.
+        Stops the motor and releases it from holding a position
         """
         try:
-            await transport.cycle([self.motor.make_position(
-                position=position_val,
-                accel_limit=self.accel_limit,
-                velocity_limit=self.velocity_limit,
-                watchdog_timeout=self.watchdog_timeout)
-            ])
-
+            self.controller.make_stop()
             return True
-        except Exception as e:
-            print(f"Error caught in setPos function: {e}")
-            await self.emergency_stop(f"Error caught in setPos function: {e}")
+        except:
             return False
-
-    def setVelocity(self, velocity_val: float, transport: moteus.Transport) -> bool:
-        """
-        A velocity control mode function.
-
-        Sets the velocity of the motor in revolutions/sec.
-
-        NOTE: If the wait_time parameter is not set, set_position will not fully run unless you manually implement asyncio.sleep().
-        It is better if you implement this yourself IF you have more than 1 motor that you want to run.
-
-        
-        :param velocity_val The velocity target in revolutions per second.
-
-        :return bool: True if the velocity was set successfully, False otherwise.
-        """
-
-        try:
-            await transport.cycle([self.motor.make_position(
-                position=math.nan,
-                velocity=velocity_val,
-                accel_limit=self.accel_limit,
-                velocity_limit=self.velocity_limit,
-                watchdog_timeout=self.watchdog_timeout)
-            ])
-
-            return True
-        except Exception as e:
-            print(f"Error caught in setVelocity function: {e}")
-            await self.emergency_stop(f"Error caught in setVelocity function: {e}")
-            return False
-
-    def stop(self) -> None:
-        """
-        Stop the motor and clears all outstanding faults.
-        """
-        await self.motor.set_stop()
-
-    def emergency_stop(self, error_message: str) -> None:
-        """
-        Stops the motor, clears all outstanding faults.
-        Exits out of the program with a critical error.
-
-        :params error_message (any): An error message to be displayed before quitting the program.
-        """
-        await self.motor.set_stop()
-
-        if error_message is not None:
-            print(f"A critical error has occurred and the program needs to quit. Error message: {error_message}")
-        else:
-            print("An unknown error has occurred and the program needs to quit.")
-
-        exit(1)
