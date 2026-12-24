@@ -148,6 +148,49 @@ NOTE: In order to completely check for faults, you may want to run that more tha
 
 Setting servo pos max/min to NaN will disable the check that requires the motor position to start within a specific range (from -1 to 1), and this can screw up the motors if you don't have a command that moves the motors into their original starting position.
 
+# Current, Power, and Voltage Limits
+
+Before spinning any motors, set hard limits directly on each moteus controller so the firmware enforces them even if Python code sends a bad command.
+
+Open `tview` for your motor(s) (no space after commas):
+
+```
+python3 -m moteus_gui.tview -t [motor ids here]
+```
+
+In the command bar at the bottom of `tview`, first check the current values:
+
+```
+[motor id]>conf get servo.max_current_A
+[motor id]>conf get servo.max_power_W
+[motor id]>conf get servo.max_voltage
+```
+
+Then set limits appropriate for your motor, power supply/battery, and moteus board (replace the example numbers below with your rated safe values — start conservative for bench testing):
+
+```
+[motor id]>conf set servo.max_current_A 15.0
+[motor id]>conf set servo.max_power_W 300
+[motor id]>conf set servo.max_voltage 30.0
+```
+
+Dev note:
+For the r4.11, I found that 10A max, 20V max, and 200W max (P=IV scaling) is a good baseline, then scale up based on the specs.
+
+Save the changes to non-volatile flash memory (you should see `OK`):
+
+```
+[motor id]>conf write
+```
+
+Verify the saved values with `conf get`. You must repeat this for **every** motor ID.
+
+Notes:
+- `servo.max_current_A` limits **output phase current** in amps (which can exceed supply current at low speeds).
+- `servo.max_power_W` limits total power draw in watts.
+- `servo.max_voltage` sets the over-voltage fault threshold — set it slightly above your max supply/charged battery voltage, not equal to it, so minor regenerative spikes don't constantly trip faults.
+- In Python, also pass `maximum_torque` (in N·m) and a finite `watchdog_timeout` (e.g., `0.1`–`0.5` s) on every `make_position()` / `set_position()` call.
+
 # Additional Notes
 
 Running the tview GUI will also allow you to graph and track motor telemetry data such as current position, velocity, among other points, making it easier to debug
