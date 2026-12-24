@@ -1,11 +1,13 @@
 from Swerve.SwerveMotor import SwerveMotor
+from Swerve.kinematics.ModuleConfig import ModuleConfig
 from Utils.Constants import DRIVE_MOTOR_GEAR_RATIO, WHEEL_DIAMETER
 
 
 class SwerveModule:
-    def __init__(self, drive: SwerveMotor, steer: SwerveMotor):
+    def __init__(self, drive: SwerveMotor, steer: SwerveMotor, config: ModuleConfig):
         self.drive = drive
         self.steer = steer
+        self.config = config
         self.module = (drive, steer)
 
     def set_state(self, steer_pos: float, drive_vel: float):

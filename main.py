@@ -3,6 +3,7 @@ import moteus_pi3hat
 from Swerve.SwerveDrive import SwerveDrive
 from Swerve.SwerveModule import SwerveModule
 from Swerve.SwerveMotor import SwerveMotor
+from Swerve.kinematics.ModuleConfig import ModuleConfig
 from Swerve.kinematics.SwerveKinematics import SwerveKinematics
 
 async def main():
@@ -22,9 +23,28 @@ async def main():
             }
         )
 
+        fl = SwerveModule(
+            drive=SwerveMotor(11, transport),
+            steer=SwerveMotor(12, transport),
+            config=ModuleConfig("FL", (1, -1), 0) # TODO: Get abs enc offset from 0 pos
+        )
+
+        fr = SwerveModule(
+            drive=SwerveMotor(13, transport),
+            steer=SwerveMotor(14, transport),
+            config=ModuleConfig("FR", (1, 1), 0) # TODO: Get abs enc offset from 0 pos
+        )
+
         br = SwerveModule(
             drive=SwerveMotor(15, transport),
-            steer=SwerveMotor(16, transport)
+            steer=SwerveMotor(16, transport),
+            config=ModuleConfig("BR", (-1, 1), 0) # TODO: Get abs enc offset from 0 pos
+        )
+
+        bl = SwerveModule(
+            drive=SwerveMotor(17, transport),
+            steer=SwerveMotor(18, transport),
+            config=ModuleConfig("BL", (-1, -1), 0) # TODO: Get abs enc offset from 0 pos
         )
 
         sw_drive = SwerveDrive(
@@ -33,13 +53,7 @@ async def main():
         )
 
         knmtc = SwerveKinematics(
-            enc_pos={
-                # (x, y), relative to the rasp pi imu rotation
-                "fr": (1, 1),
-                "fl": (1, -1),
-                "br": (1, -1),
-                "bl": (-1, -1)
-            }
+            enc_pos=[for module in modules]
         )
 
         while True:
