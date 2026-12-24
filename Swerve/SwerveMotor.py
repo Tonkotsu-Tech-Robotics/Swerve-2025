@@ -1,6 +1,5 @@
 import moteus
 import moteus_pi3hat
-import asyncio
 import math
 
 """
@@ -10,7 +9,8 @@ Defines all the functions required for motor movement using the moteus library.
 """
 class SwerveMotor:
     def __init__(self,
-                 motorID: int,
+                 id: int,
+                 bus: int,
                  transport: moteus_pi3hat.Pi3HatRouter,
                  accel_limit: float=20.0,
                  velocity_limit: float=20.0,
@@ -18,21 +18,29 @@ class SwerveMotor:
         """
         Constructs a swerve motor instance.
 
-        :param motorID (int): Moteus controller ID.
+        :param id (int): Moteus controller ID (set in the UI).
+        :param bus (int): Moteus CAN bus ID (set physically in what port its connected to)
         :param transport (Pi3HatRouter): Transport object.
         :param accel_limit (float): Acceleration limit in rev/s².
         :param velocity_limit (float): Velocity limit in rev/s.
         :param watchdog_timeout (float): Timeout before function stops running (if you don't know how this param works, better not touch it).
         """
 
+        self.bus = bus # So this is the *literal* physical port where we connect up the can bus into. The way we have it set up is 1 bus per module
+        self.id = id
+
+        # Reset the velocity and position when creating a new motor
+        self.positon: float = 0.0
+        self.velocity: float = 0.0
+
         # Set the local properties to be accessible from within the class.
         self.accel_limit = accel_limit
         self.velocity_limit = velocity_limit
         self.watchdog_timeout = watchdog_timeout
-        self.motor = moteus.Controller(id=motorID, transport=transport)
+        self.motor = moteus.Controller(id=id, transport=transport)
 
     @property
-    async def position(self):
+    def position(self):
         """
         Gives the current absolute motor position (relative to position 0).
 
@@ -40,7 +48,7 @@ class SwerveMotor:
         """
 
         # Query the motor for its current state
-        result = await self.motor.set_position(position=math.nan, query=True)
+        result = self.motor.set_position(position=math.nan, query=True)
 
         print(f"Motor {self.motor.id} position register is of type {type(result.values[moteus.Register.POSITION])}")
 
@@ -48,7 +56,7 @@ class SwerveMotor:
         return result.values[moteus.Register.POSITION]
 
     @property
-    async def velocity(self) -> float:
+    def velocity(self) -> float:
         """
         Gives the current velocity
 
@@ -62,7 +70,7 @@ class SwerveMotor:
         return result.values[moteus.Register.VELOCITY]
     
     @property
-    async def values(self) -> list:
+    def values(self) -> list:
         """
         Gives a list of properties exposed by the moteus library for reading or writing.
         The full list can be found here:
@@ -75,7 +83,7 @@ class SwerveMotor:
 
         return result.values
 
-    async def setAngle(self, angle_deg: float, transport: moteus.Transport) -> bool:
+    def setAngle(self, angle_deg: float, transport: moteus.Transport) -> bool:
         """
         A position mode function.
         
@@ -115,7 +123,7 @@ class SwerveMotor:
             await self.emergency_stop(f"Error caught in setAngle function: {e}")
             return False
 
-    async def addToCurrentPos(self, position_val: float, transport: moteus.Transport) -> bool:
+    def addToCurrentPos(self, position_val: float, transport: moteus.Transport) -> bool:
         """
         Move to a position in revolutions relative to current position.
 
@@ -141,7 +149,7 @@ class SwerveMotor:
             await self.emergency_stop(f"Error caught in addToCurrentPosition function: {e}")
             return False
 
-    async def setPosition(self, position_val: float, transport: moteus.Transport ) -> bool:
+    def setPosition(self, position_val: float, transport: moteus.Transport ) -> bool:
         """
         A position mode function.
 
@@ -169,7 +177,7 @@ class SwerveMotor:
             await self.emergency_stop(f"Error caught in setPos function: {e}")
             return False
 
-    async def setVelocity(self, velocity_val: float, transport: moteus.Transport) -> bool:
+    def setVelocity(self, velocity_val: float, transport: moteus.Transport) -> bool:
         """
         A velocity control mode function.
 
@@ -199,13 +207,13 @@ class SwerveMotor:
             await self.emergency_stop(f"Error caught in setVelocity function: {e}")
             return False
 
-    async def stop(self) -> None:
+    def stop(self) -> None:
         """
         Stop the motor and clears all outstanding faults.
         """
         await self.motor.set_stop()
 
-    async def emergency_stop(self, error_message: str) -> None:
+    def emergency_stop(self, error_message: str) -> None:
         """
         Stops the motor, clears all outstanding faults.
         Exits out of the program with a critical error.

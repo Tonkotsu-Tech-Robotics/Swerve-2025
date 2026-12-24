@@ -16,7 +16,13 @@ from Utils.Controller import Controller
 
 class SwerveDrive:
     def __init__(self):
-        self.transport: moteus.Transport = moteus_pi3hat.Pi3HatRouter(
+        self.transport = moteus_pi3hat.Pi3HatRouter(
+            mounting_def={
+                'roll': 0,
+                'pitch': 0,
+                'yaw': 0
+            },
+            # The bus numbers literally corresponds to the physical CAN ports on the pi3hat
             servo_bus_map={
                 1: [11, 12], # Bus 1, Motor ids 11 and 12
                 2: [13, 14], # Bus 2, Motor ids 13 and 14
