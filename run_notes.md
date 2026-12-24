@@ -167,6 +167,7 @@ Setting servo pos max/min to NaN will disable the check that requires the motor 
 # Current, Power, and Voltage Limits
 
 Before spinning any motors, set hard limits directly on each moteus controller so the firmware enforces them even if Python code sends a bad command.
+If you don't do this, if your motors get stuck, they will prob explode, so this is a good thing to set.
 
 Open `tview` for your motor(s) (no space after commas):
 
