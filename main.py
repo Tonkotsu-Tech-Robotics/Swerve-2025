@@ -3,6 +3,7 @@ import moteus_pi3hat
 from Swerve.SwerveDrive import SwerveDrive
 from Swerve.SwerveModule import SwerveModule
 from Swerve.SwerveMotor import SwerveMotor
+from Swerve.kinematics.SwerveKinematics import SwerveKinematics
 
 async def main():
     try:
@@ -30,6 +31,20 @@ async def main():
             [br], 
             transport
         )
+
+        knmtc = SwerveKinematics(
+            enc_pos={
+                # (x, y), relative to the rasp pi imu rotation
+                "fr": (1, 1),
+                "fl": (1, -1),
+                "br": (1, -1),
+                "bl": (-1, -1)
+            }
+        )
+
+        while True:
+            
+
     except:
         print("Error")
         
