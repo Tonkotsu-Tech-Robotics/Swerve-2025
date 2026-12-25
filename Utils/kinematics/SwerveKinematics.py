@@ -16,7 +16,6 @@ class SwerveKinematics:
       )
 
       self.maxSpeed = Constants.MAX_SPEED
-      self.yaw_offset = None
       
   def swerveModuleStates(
     self,

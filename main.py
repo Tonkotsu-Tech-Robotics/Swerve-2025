@@ -60,7 +60,7 @@ async def main():
             transport
         )
         
-        print("Configuring limits...")
+        print("Configuring current and power limits...")
         for motor in sw_drive.motors_list.values():
             print(f"  Configuring motor {motor.id}...")
             await motor.configure_limits(8, 300, False)
@@ -103,18 +103,15 @@ async def main():
                 controller.get_axis(XboxMapping.RIGHT_Y)
             )
             
-            # -- Drive Processing --
-            drive_vel = left_y * 8.0 if abs(left_y) > 0.1 else 0.0
-            steer_pos = left_x * 1.0 if abs(left_x) > 0.1 else 0.0
-            
             # -- Steer Processing --
             heading_pid = PIDController(4.0, 0.0, 0.1) # magic values, replace them with actually tested vals
-            heading_pid.enableContinuousInput(-math.pi, math.pi)
+            heading_pid.enableContinuousInput(-math.pi, math.pi) # allows for smooth wrap around
             
             angular_velocity = heading_pid.calculate(heading_radians, radian) # need to calculate set point from imu
             
             # TODO: Apply conversion to fetched vals
-            module_angles = [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
+            # remove 0.0 when I get the front left module gear fixed
+            module_angles = [0.0] + [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
             
             # -- Time delta since last command execution
             elapsed_time = time.monotonic()
@@ -131,9 +128,10 @@ async def main():
                 deltatime=deltatime
             )
             
+            # loops through each module to apply its value
             for i in range(len(sw_drive.modules)):
                 module = sw_drive.modules[i]
-                state = states[i]
+                state = states[i + 1]
                 
                 # Convert desired vals back into units moteus can understand (revolutions, rev/s)
                 steer_pos = Conversions.radianstoRevolutions(state, module)
@@ -146,12 +144,7 @@ async def main():
                 )
                 
                 await sw_drive.update()
-            
-            print(f"lx={left_x:.2f} ly={left_y:.2f} drive_vel={drive_vel:.2f} steer_pos={steer_pos:.2f}")
-            for module in sw_drive.modules:
-                module.set_state(steer_pos=steer_pos, drive_vel=drive_vel)
 
-            await sw_drive.update()
             await asyncio.sleep(0.02)  # ~50 Hz, well inside watchdog_timeout
     except Exception as e:
         print(f"Error: {e}")

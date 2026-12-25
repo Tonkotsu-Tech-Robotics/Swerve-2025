@@ -4,8 +4,8 @@ import wpimath.kinematics
 
 # === Drivetrain / Module Constants ===
 
-DRIVE_MOTOR_GEAR_RATIO = 4.5 # 4.5:1 gear ratio
-STEER_MOTOR_GEAR_RATIO = 0 # 7:32 / 14:64 gear ratio
+DRIVE_MOTOR_GEAR_RATIO = 1 / 4.5 # 4.5:1 gear ratio
+STEER_MOTOR_GEAR_RATIO = 32 / 7 # 7:32 / 14:64 gear ratio
 WHEEL_DIAMETER = 0.075 # 7.5 cm = 0.075 m
 
 ROBOT_WIDTH = 0.29 # 29 cm = 0.29 m 
