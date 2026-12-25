@@ -107,7 +107,7 @@ async def main():
             heading_pid = PIDController(4.0, 0.0, 0.1) # magic values, replace them with actually tested vals
             heading_pid.enableContinuousInput(-math.pi, math.pi)
             
-            angular_velocity = heading_pid.calculate(radian) # need to calculate set point from imu
+            angular_velocity = heading_pid.calculate(heading_radians, radian) # need to calculate set point from imu
             
             # TODO: Apply conversion to fetched vals
             module_angles = [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
