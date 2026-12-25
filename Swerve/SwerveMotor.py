@@ -114,6 +114,19 @@ class SwerveMotor:
         if moteus.Register.VELOCITY in vals:
             self._velocity = vals[moteus.Register.VELOCITY]
 
+    async def configure_limits(self, max_current_A: float, max_power_W: float, save: bool = False):
+        """
+        Sets limits for maximum controller power at runtime
+        """
+        # no idea if this will work i just copied and pasted this from online :p
+        stream = moteus.Stream(self.controller)
+        
+        await stream.command(f"conf set servo.max_current_A {max_current_A}".encode("utf8"))
+        await stream.command(f"conf set servo.max_power_W {max_power_W}".encode("utf8"))
+    
+        if save:
+            await stream.command(b"conf write")
+    
     @property
     def position(self):
         return self._position
