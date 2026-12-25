@@ -1,4 +1,25 @@
 import pygame
+from enum import Enum
+
+class XboxMapping:
+    # Common Xbox/Logitech mappings (may vary by controller)
+    LEFT_X = 0
+    LEFT_Y = 1
+    RIGHT_X = 3
+    RIGHT_Y = 4
+    LEFT_TRIGGER = 2
+    RIGHT_TRIGGER = 5
+
+    BUTTON_A = 0
+    BUTTON_B = 1
+    BUTTON_X = 2
+    BUTTON_Y = 3
+    BUTTON_LB = 4
+    BUTTON_RB = 5
+    BUTTON_BACK = 6
+    BUTTON_START = 7
+    BUTTON_LEFT_STICK = 8
+    BUTTON_RIGHT_STICK = 9
 
 class Controller:
     """
@@ -19,25 +40,6 @@ class Controller:
         if controller.get_button(Controller.BUTTON_A):
             ...
     """
-
-    # Common Xbox/Logitech mappings (may vary by controller)
-    LEFT_X = 0
-    LEFT_Y = 1
-    RIGHT_X = 3
-    RIGHT_Y = 4
-    LEFT_TRIGGER = 2
-    RIGHT_TRIGGER = 5
-
-    BUTTON_A = 0
-    BUTTON_B = 1
-    BUTTON_X = 2
-    BUTTON_Y = 3
-    BUTTON_LB = 4
-    BUTTON_RB = 5
-    BUTTON_BACK = 6
-    BUTTON_START = 7
-    BUTTON_LEFT_STICK = 8
-    BUTTON_RIGHT_STICK = 9
 
     def __init__(self):
         pygame.init()

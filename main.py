@@ -5,6 +5,7 @@ from Swerve.SwerveModule import SwerveModule
 from Swerve.SwerveMotor import SwerveMotor
 from Utils.kinematics.ModuleConfig import ModuleConfig
 from Utils.kinematics.SwerveKinematics import SwerveKinematics
+from Utils.Controller import Controller, XboxMapping
 
 async def main():
     try:
@@ -53,9 +54,12 @@ async def main():
         )
 
         kinematics = SwerveKinematics()
+        controller = Controller()
 
         while True:
-            
+            # left joystick for movement
+            left_x = controller.get_axis(XboxMapping.LEFT_X)
+            left_y = controller.get_axis(XboxMapping.LEFT_Y)
 
     except:
         print("Error")

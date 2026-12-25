@@ -8,12 +8,14 @@ DRIVE_MOTOR_GEAR_RATIO = 0
 STEER_MOTOR_GEAR_RATIO = 0
 WHEEL_DIAMETER = 0
 
-ROBOT_WIDTH = 0.0
+ROBOT_WIDTH = 0.0 # in meters
 SWERVE_MODULE_OFFSET = ROBOT_WIDTH / 2.0
 
-MAX_SPEED = 0.0
+MAX_SPEED = 5.0 # in m/s
 
 FRONT_LEFT = Translation2d(SWERVE_MODULE_OFFSET, SWERVE_MODULE_OFFSET)
 FRONT_RIGHT = Translation2d(SWERVE_MODULE_OFFSET, -SWERVE_MODULE_OFFSET)
 BACK_LEFT = Translation2d(-SWERVE_MODULE_OFFSET, SWERVE_MODULE_OFFSET)
 BACK_RIGHT = Translation2d(-SWERVE_MODULE_OFFSET, -SWERVE_MODULE_OFFSET)
+
+CONTROLLER_DEADBAND = 0.1 # 0.1 represents the distance to the edge of the controller, which isn't perfect but works since pygame returns the value in cartesian coordinates from [-1, 1]
