@@ -1,0 +1,68 @@
+import math
+import moteus_pi3hat
+import Utils.Constants as Constants
+from Swerve.SwerveModule import SwerveModule
+from wpimath.kinematics import SwerveModuleState
+
+# Conversion factors for moteus - WPILib compatibility
+def revolutionsToRadians(module: SwerveModule) -> float:
+    adjusted_pos = module.steer.position - module.config.steer_offset_rev
+    return (adjusted_pos / Constants.STEER_MOTOR_GEAR_RATIO) * (2 * math.pi)
+  
+def radianstoRevolutions(state: SwerveModuleState, module: SwerveModule):
+    revolutions = state.angle.radians() / (2 * math.pi)
+    return revolutions * Constants.STEER_MOTOR_GEAR_RATIO + module.config.steer_offset_rev
+
+def velocityToRevolutions(state: SwerveModuleState):
+    rotationalSpeed = state.speed / (math.pi * Constants.WHEEL_DIAMETER)
+    return rotationalSpeed * Constants.DRIVE_MOTOR_GEAR_RATIO
+  
+def getPolarFromControllerCartesian(x: float, y: float) -> tuple:
+    """
+    Utility function for returning cartesian coordinates in polar form
+    
+    Parameters:
+        x (float) - X coordinate on the cartesian plane
+        y (float) - Y coordinate on the cartesian plane
+    
+    Returns:
+        [radius, radian] (tuple) - Corresponds to polar measurements
+    """
+    
+    # Comes from x^2 + y^2 = r^2
+    try:
+        # This function is for the controller, and pygame returns stuff so that up is negative.
+        # This is to return y to the standard up is + convention.
+        y = -y
+        
+        radius = math.hypot(x, y)
+        
+        if radius < Constants.CONTROLLER_DEADBAND:
+            radius = 0.0
+            
+        # safety check
+        radius = min(radius, 1.0)
+        
+        # Comes from r = arctan(y/x)
+        radian = math.atan2(y, x)
+        
+        # Radius is returned from [0, 1]
+        # Radians are returned from [-pi, pi]
+        return radius, radian
+    except:
+        print("Gave invalid arguments to cartesianToPolar util function")
+        return 0, 0
+
+def scaleRadtoMaxVel(radius: float) -> float:
+    """
+    Converts a controller's bounded range of -1 to 1 into m/s of the max speed
+    Linear relationship, code it urself if you want cosine or sine easing.
+    This only works if you already have it in polar first, where the cooredinates are from 0 to 1
+     
+    Parameters:
+        radius (float) - The radius in controller scope, must be in polar.
+        
+    Returns:
+        velocity (float) - The velocity relative to the controller scope scaled to the max velocity (m/s) 
+    """
+    return Constants.MAX_SPEED * radius

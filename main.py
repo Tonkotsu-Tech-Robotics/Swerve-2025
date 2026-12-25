@@ -6,6 +6,7 @@ from Swerve.SwerveMotor import SwerveMotor
 from Utils.kinematics.ModuleConfig import ModuleConfig
 from Utils.kinematics.SwerveKinematics import SwerveKinematics
 from Utils.Controller import Controller, XboxMapping
+import Utils.Conversions as Conversions
 
 async def main():
     sw_drive: SwerveDrive | None = None
@@ -71,7 +72,7 @@ async def main():
             left_x = controller.get_axis(XboxMapping.LEFT_X)
             left_y = -controller.get_axis(XboxMapping.LEFT_Y)
             
-            radius, radian = kinematics.getPolarFromControllerCartesian(
+            radius, radian = Conversions.getPolarFromControllerCartesian(
                 controller.get_axis(XboxMapping.RIGHT_X),
                 controller.get_axis(XboxMapping.RIGHT_Y)
             )
@@ -80,7 +81,7 @@ async def main():
             steer_pos = left_x * 1.0 if abs(left_x) > 0.1 else 0.0
             
             # TODO: Apply conversion to fetched vals
-            module_angles = [kinematics.revolutionsToRadians(module) for module in sw_drive.modules]
+            module_angles = [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
             attitude = await transport.attitude()
             
             states = kinematics.swerveModuleStates(
