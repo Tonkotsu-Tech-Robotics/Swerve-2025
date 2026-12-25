@@ -14,3 +14,30 @@ class SwerveKinematics:
       )
 
       self.maxSpeed = Constants.MAX_SPEED
+      
+  def swerveModuleStates(
+    self,
+    velocity_x: float,
+    velocity_y: float,
+    angular_velocity: float,
+    # current angle for each module, relative to 0 pos
+    current_angle_radians: list[float],
+    # current angle on a theoretical playing field, relative to 0
+    # for field oriented
+    heading_radians: float | None = None
+  ) -> list[SwerveModuleState]:
+    if heading_radians is not None:
+      speeds = ChassisSpeeds.fromFieldRelativeSpeeds(
+        velocity_x, velocity_y, angular_velocity, Rotation2d(heading_radians)
+      )
+      
+    states = list(self.kinematics.toSwerveModuleStates(speeds))
+    SwerveDrive4Kinematics.desaturateWheelSpeeds(states, self.maxSpeed)
+    
+    for state in states:
+      for angle_rad in current_angle_radians:
+        currentRadian = Rotation2d(angle_rad)
+        
+        state.optimize(currentRadian)
+        
+    return states
