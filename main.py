@@ -50,14 +50,14 @@ async def main():
         )
 
         sw_drive = SwerveDrive(
-            [br],
+            [fr, br, bl],
             transport
         )
         
         print("Configuring limits...")
         for motor in sw_drive.motors_list.values():
             print(f"  Configuring motor {motor.id}...")
-            await motor.configure_limits(10, 300, False)
+            await motor.configure_limits(8, 300, False)
 
         print("Starting controller...")
         controller = Controller()
@@ -66,7 +66,7 @@ async def main():
         while True:
             left_x = controller.get_axis(XboxMapping.LEFT_X)
             left_y = -controller.get_axis(XboxMapping.LEFT_Y)
-            drive_vel = left_y * 2.0 if abs(left_y) > 0.1 else 0.0
+            drive_vel = left_y * 8.0 if abs(left_y) > 0.1 else 0.0
             steer_pos = left_x * 1.0 if abs(left_x) > 0.1 else 0.0
             print(f"lx={left_x:.2f} ly={left_y:.2f} drive_vel={drive_vel:.2f} steer_pos={steer_pos:.2f}")
             for module in sw_drive.modules:

@@ -6,7 +6,7 @@ import wpimath.kinematics
 
 DRIVE_MOTOR_GEAR_RATIO = 0
 STEER_MOTOR_GEAR_RATIO = 0
-WHEEL_DIAMETER = 0.075 * 2 * math.pi # 7.5 cm = 0.075 m
+WHEEL_DIAMETER = 0.075 # 7.5 cm = 0.075 m
 
 ROBOT_WIDTH = 0.29 # 29 cm = 0.29 m 
 SWERVE_MODULE_OFFSET = ROBOT_WIDTH / 2.0
