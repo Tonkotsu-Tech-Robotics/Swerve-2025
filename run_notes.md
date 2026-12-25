@@ -116,6 +116,16 @@ Ex for 2 motors:
 python3 -m moteus.moteus_tool -t 1,2 --calibrate
 ```
 
+If the motor is mounted inside of a drivetrain already, and you don't want to unmount it, run this command:
+
+```
+python --pi3hat-cfg [bus=motors, command separated] -t [motor ids, comma separated] --calibrate --cal-motor-power [Note below] --cal-ll-encoder-speed 2
+```
+
+Note: Start off small with the cal-motor-power (around 10). The most you should go to is around 25, afterwards you should just remove the motor from the drivetrain and test it freely spinning. Always remember, the motor cannot be touching the ground.
+
+If the error is between 0.85-0.9, add '--cal-max-remainder 1.0' to the list of arguments.
+
 # Starting the motors
 
 There are several example files that should work fine after calibration, the one that should be used is wait_complete.py.

@@ -33,8 +33,8 @@ async def main():
         )
 
         front_left = SwerveModule(
-            drive=SwerveMotor(11, transport),
-            steer=SwerveMotor(12, transport),
+            drive=SwerveMotor(12, transport),
+            steer=SwerveMotor(11, transport),
             config=ModuleConfig("FL", (1, -1), 0) # TODO: Get abs enc offset from 0 pos
         )
 
@@ -62,14 +62,14 @@ async def main():
         )
 
         sw_drive = SwerveDrive(
-            [front_right, back_right, back_left],
+            [front_left, front_right, back_right, back_left],
             transport
         )
         
         print("Configuring current and power limits...")
         for motor in sw_drive.motors_list.values():
             print(f"  Configuring motor {motor.id}...")
-            await motor.configure_limits(5, 300, False)
+            await motor.configure_limits(3, 300, False) # 3 Amps, 300 Watts max
 
         print("Starting controller...")
         controller = Controller()
@@ -128,7 +128,7 @@ async def main():
             
             # TODO: Apply conversion to fetched vals
             # remove 0.0 when I get the front left module gear fixed
-            module_angles = [0.0] + [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
+            module_angles = [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
             
             # -- Time delta since last command execution
             elapsed_time = time.monotonic()
@@ -148,7 +148,7 @@ async def main():
             # loops through each module to apply its value
             for i in range(len(sw_drive.modules)):
                 module = sw_drive.modules[i]
-                state = states[i + 1]
+                state = states[i]
                 
                 # Convert desired vals back into units moteus can understand (revolutions, rev/s)
                 steer_pos = Conversions.radianstoRevolutions(state, module)
