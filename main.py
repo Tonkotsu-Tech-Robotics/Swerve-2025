@@ -9,6 +9,7 @@ from Utils.kinematics.ModuleConfig import ModuleConfig
 from Utils.kinematics.SwerveKinematics import SwerveKinematics
 from Utils.Controller import Controller, XboxMapping
 from wpimath.controller import PIDController
+import Utils.Constants as Constants
 import Utils.Conversions as Conversions
 
 async def main():
@@ -103,6 +104,9 @@ async def main():
             left_x = controller.get_axis(XboxMapping.LEFT_X)
             left_y = -controller.get_axis(XboxMapping.LEFT_Y)
             
+            velocity_x = (left_y if abs(left_y) > Constants.CONTROLLER_DEADBAND else 0.0) * Constants.MAX_SPEED
+            velocity_y = (-left_x if abs(left_x) > Constants.CONTROLLER_DEADBAND else 0.0) * Constants.MAX_SPEED
+            
             radius, radian = Conversions.getPolarFromControllerCartesian(
                 controller.get_axis(XboxMapping.RIGHT_X),
                 controller.get_axis(XboxMapping.RIGHT_Y)
@@ -121,8 +125,8 @@ async def main():
             prev_time = elapsed_time
             
             states = kinematics.swerveModuleStates(
-                velocity_x=left_x,
-                velocity_y=left_y,
+                velocity_x=velocity_x,
+                velocity_y=velocity_y,
                 angular_velocity=angular_velocity,
                 current_angle_radians=module_angles,
                 heading_radians=heading_radians,
