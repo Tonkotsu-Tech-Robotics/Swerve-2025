@@ -74,6 +74,11 @@ async def main():
         print("Starting time monotonic")
         prev_time = time.monotonic()
 
+        print("Setting continuous PID controller")
+        # -- Steer Processing --
+        heading_pid = PIDController(4.0, 0.0, 0.1) # magic values, replace them with actually tested vals
+        heading_pid.enableContinuousInput(-math.pi, math.pi) # allows for smooth wrap around
+
         print("Entering control loop...")
         while True:
             # -- Handle IMU First --
@@ -102,10 +107,6 @@ async def main():
                 controller.get_axis(XboxMapping.RIGHT_X),
                 controller.get_axis(XboxMapping.RIGHT_Y)
             )
-            
-            # -- Steer Processing --
-            heading_pid = PIDController(4.0, 0.0, 0.1) # magic values, replace them with actually tested vals
-            heading_pid.enableContinuousInput(-math.pi, math.pi) # allows for smooth wrap around
             
             angular_velocity = heading_pid.calculate(heading_radians, radian) # need to calculate set point from imu
             
@@ -143,7 +144,7 @@ async def main():
                     drive_vel=drive_vel
                 )
                 
-                await sw_drive.update()
+            await sw_drive.update()
 
             await asyncio.sleep(0.02)  # ~50 Hz, well inside watchdog_timeout
     except Exception as e:
