@@ -1,3 +1,4 @@
+import moteus_pi3hat
 from Swerve.SwerveModule import SwerveModule
 from wpimath.geometry import Translation2d, Rotation2d
 from wpimath.kinematics import SwerveDrive4Kinematics, ChassisSpeeds, SwerveModuleState
@@ -15,6 +16,7 @@ class SwerveKinematics:
       )
 
       self.maxSpeed = Constants.MAX_SPEED
+      self.yaw_offset = None
       
   def swerveModuleStates(
     self,
@@ -64,7 +66,7 @@ class SwerveKinematics:
     rotationalSpeed = state.speed / (math.pi * Constants.WHEEL_DIAMETER)
     return rotationalSpeed * Constants.DRIVE_MOTOR_GEAR_RATIO
   
-  def getPolarFromControllerCartesian(self, x: float, y: float) -> list:
+  def getPolarFromControllerCartesian(self, x: float, y: float) -> tuple:
     """
     Utility function for returning cartesian coordinates in polar form
     
@@ -73,7 +75,7 @@ class SwerveKinematics:
         y (float) - Y coordinate on the cartesian plane
     
     Returns:
-        [radius, radian] (list) - Corresponds to polar measurements
+        [radius, radian] (tuple) - Corresponds to polar measurements
     """
     
     # Comes from x^2 + y^2 = r^2
@@ -95,10 +97,10 @@ class SwerveKinematics:
         
         # Radius is returned from [0, 1]
         # Radians are returned from [-pi, pi]
-        return [radius, radian]
+        return radius, radian
     except:
         print("Gave invalid arguments to cartesianToPolar util function")
-        return [0, 0]
+        return 0, 0
 
   def scaleRadtoMaxVel(self, radius: float) -> float:
       """

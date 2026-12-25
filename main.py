@@ -9,6 +9,7 @@ from Utils.Controller import Controller, XboxMapping
 
 async def main():
     sw_drive: SwerveDrive | None = None
+    
     try:
         transport = moteus_pi3hat.Pi3HatRouter(
             mounting_deg={
@@ -25,32 +26,32 @@ async def main():
             }
         )
 
-        fl = SwerveModule(
+        front_left = SwerveModule(
             drive=SwerveMotor(11, transport),
             steer=SwerveMotor(12, transport),
             config=ModuleConfig("FL", (1, -1), 0) # TODO: Get abs enc offset from 0 pos
         )
 
-        fr = SwerveModule(
+        front_right = SwerveModule(
             drive=SwerveMotor(13, transport),
             steer=SwerveMotor(14, transport),
             config=ModuleConfig("FR", (1, 1), 0) # TODO: Get abs enc offset from 0 pos
         )
 
-        br = SwerveModule(
+        back_right = SwerveModule(
             drive=SwerveMotor(15, transport),
             steer=SwerveMotor(16, transport),
             config=ModuleConfig("BR", (-1, 1), 0) # TODO: Get abs enc offset from 0 pos
         )
 
-        bl = SwerveModule(
+        back_left = SwerveModule(
             drive=SwerveMotor(17, transport),
             steer=SwerveMotor(18, transport),
             config=ModuleConfig("BL", (-1, -1), 0) # TODO: Get abs enc offset from 0 pos
         )
 
         sw_drive = SwerveDrive(
-            [fr, br, bl],
+            [front_right, back_right, back_left],
             transport
         )
         
@@ -61,13 +62,36 @@ async def main():
 
         print("Starting controller...")
         controller = Controller()
+        
+        print("Starting kinematics")
+        kinematics = SwerveKinematics()
 
         print("Entering control loop...")
         while True:
             left_x = controller.get_axis(XboxMapping.LEFT_X)
             left_y = -controller.get_axis(XboxMapping.LEFT_Y)
+            
+            radius, radian = kinematics.getPolarFromControllerCartesian(
+                controller.get_axis(XboxMapping.RIGHT_X),
+                controller.get_axis(XboxMapping.RIGHT_Y)
+            )
+            
             drive_vel = left_y * 8.0 if abs(left_y) > 0.1 else 0.0
             steer_pos = left_x * 1.0 if abs(left_x) > 0.1 else 0.0
+            
+            # TODO: Apply conversion to fetched vals
+            module_angles = [kinematics.revolutionsToRadians(module) for module in sw_drive.modules]
+            attitude = await transport.attitude()
+            
+            states = kinematics.swerveModuleStates(
+                velocity_x=left_x,
+                velocity_y=left_y,
+                angular_velocity=
+                current_angle_radians=module_angles
+                heading_radians=
+                deltatime=
+            )
+            
             print(f"lx={left_x:.2f} ly={left_y:.2f} drive_vel={drive_vel:.2f} steer_pos={steer_pos:.2f}")
             for module in sw_drive.modules:
                 module.set_state(steer_pos=steer_pos, drive_vel=drive_vel)
