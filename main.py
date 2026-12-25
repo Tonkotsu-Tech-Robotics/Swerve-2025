@@ -3,8 +3,8 @@ import moteus_pi3hat
 from Swerve.SwerveDrive import SwerveDrive
 from Swerve.SwerveModule import SwerveModule
 from Swerve.SwerveMotor import SwerveMotor
-from Swerve.kinematics.ModuleConfig import ModuleConfig
-from Swerve.kinematics.SwerveKinematics import SwerveKinematics
+from Utils.kinematics.ModuleConfig import ModuleConfig
+from Utils.kinematics.SwerveKinematics import SwerveKinematics
 
 async def main():
     try:
@@ -52,9 +52,7 @@ async def main():
             transport
         )
 
-        knmtc = SwerveKinematics(
-            enc_pos=[for module in modules]
-        )
+        kinematics = SwerveKinematics()
 
         while True:
             

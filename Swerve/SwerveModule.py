@@ -1,5 +1,5 @@
 from Swerve.SwerveMotor import SwerveMotor
-from Swerve.kinematics.ModuleConfig import ModuleConfig
+from Utils.kinematics.ModuleConfig import ModuleConfig
 from Utils.Constants import DRIVE_MOTOR_GEAR_RATIO, WHEEL_DIAMETER
 
 
