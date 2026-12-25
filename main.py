@@ -12,6 +12,7 @@ import Utils.Conversions as Conversions
 
 async def main():
     sw_drive: SwerveDrive | None = None
+    yaw_offset = None
     
     try:
         transport = moteus_pi3hat.Pi3HatRouter(
@@ -71,6 +72,24 @@ async def main():
 
         print("Entering control loop...")
         while True:
+            # -- Handle IMU First --
+            attitude = await transport.attitude()
+            heading_radians = 0.0
+            if attitude is not None:
+                raw_yaw = attitude.euler_rad.yaw # in radians
+            
+                if yaw_offset is None:
+                    yaw_offset = raw_yaw # starting dir = 0
+                
+                # copied from old swerve code
+                # resets offset to current pos
+                if controller.get_button(XboxMapping.BUTTON_START):
+                    yaw_offset = raw_yaw
+
+                heading_radians = raw_yaw - yaw_offset
+            else:
+                heading_radians = 0.0
+            
             # -- Base controller mapping --
             left_x = controller.get_axis(XboxMapping.LEFT_X)
             left_y = -controller.get_axis(XboxMapping.LEFT_Y)
@@ -99,8 +118,8 @@ async def main():
                 velocity_x=left_x,
                 velocity_y=left_y,
                 angular_velocity=angular_velocity,
-                current_angle_radians=module_angles
-                heading_radians=
+                current_angle_radians=module_angles,
+                heading_radians=heading_radians
                 deltatime=
             )
             
