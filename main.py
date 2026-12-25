@@ -11,7 +11,7 @@ async def main():
     sw_drive: SwerveDrive | None = None
     try:
         transport = moteus_pi3hat.Pi3HatRouter(
-            mounting_def={
+            mounting_deg={
                 'roll': 0,
                 'pitch': 0,
                 'yaw': 0
@@ -50,27 +50,25 @@ async def main():
         )
 
         sw_drive = SwerveDrive(
-            [fl, fr, br, bl],
+            [br],
             transport
         )
         
+        print("Configuring limits...")
         for motor in sw_drive.motors_list.values():
-            await motor.configure_limits(
-                10,
-                300,
-                False
-            )
+            print(f"  Configuring motor {motor.id}...")
+            await motor.configure_limits(10, 300, False)
 
-        kinematics = SwerveKinematics()
+        print("Starting controller...")
         controller = Controller()
 
+        print("Entering control loop...")
         while True:
             left_x = controller.get_axis(XboxMapping.LEFT_X)
-            left_y = -controller.get_axis(XboxMapping.LEFT_Y)  # pygame up is -1
-
-            drive_vel = left_y * 2.0 if abs(left_y) > 0.1 else 0.0   # motor rev/s
-            steer_pos = left_x * 1.0 if abs(left_x) > 0.1 else 0.0   # motor rev
-
+            left_y = -controller.get_axis(XboxMapping.LEFT_Y)
+            drive_vel = left_y * 2.0 if abs(left_y) > 0.1 else 0.0
+            steer_pos = left_x * 1.0 if abs(left_x) > 0.1 else 0.0
+            print(f"lx={left_x:.2f} ly={left_y:.2f} drive_vel={drive_vel:.2f} steer_pos={steer_pos:.2f}")
             for module in sw_drive.modules:
                 module.set_state(steer_pos=steer_pos, drive_vel=drive_vel)
 
