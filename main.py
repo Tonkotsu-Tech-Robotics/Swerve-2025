@@ -1,5 +1,6 @@
 import asyncio
 import math
+import time
 import moteus_pi3hat
 from Swerve.SwerveDrive import SwerveDrive
 from Swerve.SwerveModule import SwerveModule
@@ -69,6 +70,9 @@ async def main():
         
         print("Starting kinematics")
         kinematics = SwerveKinematics()
+        
+        print("Starting time monotonic")
+        prev_time = time.monotonic()
 
         print("Entering control loop...")
         while True:
@@ -112,16 +116,36 @@ async def main():
             # TODO: Apply conversion to fetched vals
             module_angles = [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
             
-            attitude = await transport.attitude()
+            # -- Time delta since last command execution
+            elapsed_time = time.monotonic()
+            
+            deltatime = elapsed_time - prev_time
+            prev_time = elapsed_time
             
             states = kinematics.swerveModuleStates(
                 velocity_x=left_x,
                 velocity_y=left_y,
                 angular_velocity=angular_velocity,
                 current_angle_radians=module_angles,
-                heading_radians=heading_radians
-                deltatime=
+                heading_radians=heading_radians,
+                deltatime=deltatime
             )
+            
+            for i in range(len(sw_drive.modules)):
+                module = sw_drive.modules[i]
+                state = states[i]
+                
+                # Convert desired vals back into units moteus can understand (revolutions, rev/s)
+                steer_pos = Conversions.radianstoRevolutions(state, module)
+                drive_vel = Conversions.velocityToRevolutions(state)
+                
+                # State setting for the module, waiting for it to update
+                module.set_state(
+                    steer_pos=steer_pos,
+                    drive_vel=drive_vel
+                )
+                
+                await sw_drive.update()
             
             print(f"lx={left_x:.2f} ly={left_y:.2f} drive_vel={drive_vel:.2f} steer_pos={steer_pos:.2f}")
             for module in sw_drive.modules:
