@@ -1,9 +1,16 @@
 from Swerve.SwerveModule import SwerveModule
-from wpimath import (
-  Pose2d, Rotation2d, SwerveDrive4Kinematics, SwerveDrive4Odometry, Translation2d)
-
+from wpimath.geometry import Translation2d, Rotation2d
+from wpimath.kinematics import SwerveDrive4Kinematics, ChassisSpeeds, SwerveModuleState
+import Utils.Constants as Constants
 
 # Pure software calculations, there should be no hardware related calls in here
 class SwerveKinematics:
-    def __init__(self, enc_pos: dict[str, tuple[float, float]]):
-        self.module_positions = module_positions
+  def __init__(self):
+      self.kinematics = SwerveDrive4Kinematics(
+          Constants.FRONT_LEFT,
+          Constants.FRONT_RIGHT,
+          Constants.BACK_RIGHT,
+          Constants.BACK_LEFT
+      )
+
+      self.maxSpeed = Constants.MAX_SPEED
