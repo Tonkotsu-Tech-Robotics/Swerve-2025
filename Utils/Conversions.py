@@ -10,8 +10,12 @@ def revolutionsToRadians(module: SwerveModule) -> float:
     return (adjusted_pos / Constants.STEER_MOTOR_GEAR_RATIO) * (2 * math.pi)
   
 def radianstoRevolutions(state: SwerveModuleState, module: SwerveModule):
-    revolutions = state.angle.radians() / (2 * math.pi)
-    return revolutions * Constants.STEER_MOTOR_GEAR_RATIO + module.config.steer_offset_rev
+    current_rad = revolutionsToRadians(module)
+    delta_rad = math.atan2(
+        math.sin(state.angle.radians() - current_rad),
+        math.cos(state.angle.radians() - current_rad),
+    )
+    return module.steer.position + (delta_rad / (2 * math.pi)) * Constants.STEER_MOTOR_GEAR_RATIO
 
 def velocityToRevolutions(state: SwerveModuleState):
     rotationalSpeed = state.speed / (math.pi * Constants.WHEEL_DIAMETER)
@@ -36,15 +40,15 @@ def getPolarFromControllerCartesian(x: float, y: float) -> tuple:
         y = -y
         
         radius = math.hypot(x, y)
+        # Comes from r = arctan(y/x)
+        radian = math.atan2(y, x)
         
         if radius < Constants.CONTROLLER_DEADBAND:
             radius = 0.0
+            radian = 0.0
             
         # safety check
         radius = min(radius, 1.0)
-        
-        # Comes from r = arctan(y/x)
-        radian = math.atan2(y, x)
         
         # Radius is returned from [0, 1]
         # Radians are returned from [-pi, pi]

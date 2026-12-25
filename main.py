@@ -41,7 +41,12 @@ async def main():
         front_right = SwerveModule(
             drive=SwerveMotor(13, transport),
             steer=SwerveMotor(14, transport),
-            config=ModuleConfig("FR", (1, 1), 0) # TODO: Get abs enc offset from 0 pos
+            config=ModuleConfig(
+                "FR", 
+                (1, 1),
+                0,
+                steer_inverted=True
+                ) # TODO: Get abs enc offset from 0 pos
         )
 
         back_right = SwerveModule(
@@ -64,7 +69,7 @@ async def main():
         print("Configuring current and power limits...")
         for motor in sw_drive.motors_list.values():
             print(f"  Configuring motor {motor.id}...")
-            await motor.configure_limits(8, 300, False)
+            await motor.configure_limits(5, 300, False)
 
         print("Starting controller...")
         controller = Controller()
@@ -79,6 +84,8 @@ async def main():
         # -- Steer Processing --
         heading_pid = PIDController(4.0, 0.0, 0.1) # magic values, replace them with actually tested vals
         heading_pid.enableContinuousInput(-math.pi, math.pi) # allows for smooth wrap around
+
+        clamped_angular_vel: float = 0.0
 
         print("Entering control loop...")
         while True:
@@ -112,7 +119,12 @@ async def main():
                 controller.get_axis(XboxMapping.RIGHT_Y)
             )
             
-            angular_velocity = heading_pid.calculate(heading_radians, radian) # need to calculate set point from imu
+            if radius > 0.0:
+                angular_velocity = heading_pid.calculate(heading_radians, radian) # need to calculate set point from imu
+                
+                clamped_angular_vel = max(-Constants.MAX_ANGULAR_SPEED, min(angular_velocity, Constants.MAX_ANGULAR_SPEED))
+            else:
+                clamped_angular_vel = 0.0
             
             # TODO: Apply conversion to fetched vals
             # remove 0.0 when I get the front left module gear fixed
@@ -127,7 +139,7 @@ async def main():
             states = kinematics.swerveModuleStates(
                 velocity_x=velocity_x,
                 velocity_y=velocity_y,
-                angular_velocity=angular_velocity,
+                angular_velocity=clamped_angular_vel,
                 current_angle_radians=module_angles,
                 heading_radians=heading_radians,
                 deltatime=deltatime
