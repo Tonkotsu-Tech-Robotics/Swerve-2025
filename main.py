@@ -76,15 +76,13 @@ async def main():
 
             await sw_drive.update()
             await asyncio.sleep(0.02)  # ~50 Hz, well inside watchdog_timeout
-    except:
-        print("Error")
-        for motor in sw_drive.motors_list.values():
-            motor.stop()
-        await sw_drive.update()
+    except Exception as e:
+        print(f"Error: {e}")
     finally:
-        for motor in sw_drive.motors_list.values():
-            motor.stop()
-        await sw_drive.update()
+        if sw_drive is not None:
+            for motor in sw_drive.motors_list.values():
+                motor.stop()
+            await sw_drive.update()
         
     
 if __name__ == '__main__':
