@@ -73,6 +73,7 @@ class SwerveMotor:
                 velocity=vel,
                 velocity_limit=self.velocity_limit,
                 accel_limit=self.accel_limit,
+                watchdog_timeout=self.watchdog_timeout,
                 query=True,
                 **kwargs
             )
