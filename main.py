@@ -8,6 +8,7 @@ from Utils.kinematics.SwerveKinematics import SwerveKinematics
 from Utils.Controller import Controller, XboxMapping
 
 async def main():
+    sw_drive: SwerveDrive | None = None
     try:
         transport = moteus_pi3hat.Pi3HatRouter(
             mounting_def={
@@ -49,20 +50,41 @@ async def main():
         )
 
         sw_drive = SwerveDrive(
-            [br], 
+            [fl, fr, br, bl],
             transport
         )
+        
+        for motor in sw_drive.motors_list.values():
+            await motor.configure_limits(
+                10,
+                300,
+                False
+            )
 
         kinematics = SwerveKinematics()
         controller = Controller()
 
         while True:
-            # left joystick for movement
             left_x = controller.get_axis(XboxMapping.LEFT_X)
-            left_y = controller.get_axis(XboxMapping.LEFT_Y)
+            left_y = -controller.get_axis(XboxMapping.LEFT_Y)  # pygame up is -1
 
+            drive_vel = left_y * 2.0 if abs(left_y) > 0.1 else 0.0   # motor rev/s
+            steer_pos = left_x * 1.0 if abs(left_x) > 0.1 else 0.0   # motor rev
+
+            for module in sw_drive.modules:
+                module.set_state(steer_pos=steer_pos, drive_vel=drive_vel)
+
+            await sw_drive.update()
+            await asyncio.sleep(0.02)  # ~50 Hz, well inside watchdog_timeout
     except:
         print("Error")
+        for motor in sw_drive.motors_list.values():
+            motor.stop()
+        await sw_drive.update()
+    finally:
+        for motor in sw_drive.motors_list.values():
+            motor.stop()
+        await sw_drive.update()
         
     
 if __name__ == '__main__':
