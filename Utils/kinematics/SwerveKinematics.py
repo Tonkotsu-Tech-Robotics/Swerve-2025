@@ -30,14 +30,16 @@ class SwerveKinematics:
       speeds = ChassisSpeeds.fromFieldRelativeSpeeds(
         velocity_x, velocity_y, angular_velocity, Rotation2d(heading_radians)
       )
-      
-    states = list(self.kinematics.toSwerveModuleStates(speeds))
-    SwerveDrive4Kinematics.desaturateWheelSpeeds(states, self.maxSpeed)
-    
-    for state in states:
-      for angle_rad in current_angle_radians:
-        currentRadian = Rotation2d(angle_rad)
-        
-        state.optimize(currentRadian)
-        
+    else:
+      # Make sure to have a fallback if not given certain vals (forgot abt this)
+      speeds = ChassisSpeeds(velocity_x, velocity_y, angular_velocity)
+            
+    states = self.kinematics.toSwerveModuleStates(speeds)
+    states = list(SwerveDrive4Kinematics.desaturateWheelSpeeds(states, self.maxSpeed))
+
+    for i in range(len(states)):
+        current = Rotation2d(current_angle_radians[i])
+        states[i].optimize(current)
+        states[i].cosineScale(current)
+
     return states

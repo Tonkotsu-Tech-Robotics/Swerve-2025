@@ -62,7 +62,7 @@ class SwerveMotor:
                     print("Failed to stop")
                 return False
 
-            if vel > self.velocity_limit:
+            if abs(vel) > self.velocity_limit:
                 print("Velocity is set higher than the velocity limit. Either change the velocity limit (not recommended) or reduce the current set velocity.")
                 if not self.stop():
                     print("Failed to stop")
@@ -73,6 +73,7 @@ class SwerveMotor:
                 velocity=vel,
                 velocity_limit=self.velocity_limit,
                 accel_limit=self.accel_limit,
+                query=True,
                 **kwargs
             )
 
@@ -88,7 +89,7 @@ class SwerveMotor:
         Stops the motor and releases it from holding a position
         """
         try:
-            self.controller.make_stop()
+            self.runCmd = self.controller.make_stop(query=True)
             return True
         except:
             return False
