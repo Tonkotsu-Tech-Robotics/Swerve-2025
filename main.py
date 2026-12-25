@@ -1,4 +1,5 @@
 import asyncio
+import math
 import moteus_pi3hat
 from Swerve.SwerveDrive import SwerveDrive
 from Swerve.SwerveModule import SwerveModule
@@ -6,6 +7,7 @@ from Swerve.SwerveMotor import SwerveMotor
 from Utils.kinematics.ModuleConfig import ModuleConfig
 from Utils.kinematics.SwerveKinematics import SwerveKinematics
 from Utils.Controller import Controller, XboxMapping
+from wpimath.controller import PIDController
 import Utils.Conversions as Conversions
 
 async def main():
@@ -69,6 +71,7 @@ async def main():
 
         print("Entering control loop...")
         while True:
+            # -- Base controller mapping --
             left_x = controller.get_axis(XboxMapping.LEFT_X)
             left_y = -controller.get_axis(XboxMapping.LEFT_Y)
             
@@ -77,17 +80,25 @@ async def main():
                 controller.get_axis(XboxMapping.RIGHT_Y)
             )
             
+            # -- Drive Processing --
             drive_vel = left_y * 8.0 if abs(left_y) > 0.1 else 0.0
             steer_pos = left_x * 1.0 if abs(left_x) > 0.1 else 0.0
             
+            # -- Steer Processing --
+            heading_pid = PIDController(4.0, 0.0, 0.1) # magic values, replace them with actually tested vals
+            heading_pid.enableContinuousInput(-math.pi, math.pi)
+            
+            angular_velocity = heading_pid.calculate(radian) # need to calculate set point from imu
+            
             # TODO: Apply conversion to fetched vals
             module_angles = [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
+            
             attitude = await transport.attitude()
             
             states = kinematics.swerveModuleStates(
                 velocity_x=left_x,
                 velocity_y=left_y,
-                angular_velocity=
+                angular_velocity=angular_velocity,
                 current_angle_radians=module_angles
                 heading_radians=
                 deltatime=
