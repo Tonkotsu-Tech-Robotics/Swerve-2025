@@ -119,14 +119,17 @@ class SwerveMotor:
         Sets limits for maximum controller power at runtime
         """
         # no idea if this will work i just copied and pasted this from online :p
-        stream = moteus.Stream(self.controller)
-        
+        stream = moteus.Stream(self.controller, verbose=True)
+        await stream.flush_read()
+        await stream.write_message(b"tel stop")
+        await stream.flush_read()
+
         await stream.command(f"conf set servo.max_current_A {max_current_A}".encode("utf8"))
         await stream.command(f"conf set servo.max_power_W {max_power_W}".encode("utf8"))
-    
+
         if save:
             await stream.command(b"conf write")
-    
+            
     @property
     def position(self):
         return self._position
