@@ -114,9 +114,29 @@ class SwerveMotor:
         if moteus.Register.VELOCITY in vals:
             self._velocity = vals[moteus.Register.VELOCITY]
 
-    async def configure_limits(self, max_current_A: float, max_power_W: float, save: bool = False):
+    async def configure_limits(
+        self,
+        max_current_A: float = 2,
+        max_power_W: float = 300,
+        max_voltage: float | None = None,
+        max_velocity: float | None = 20,
+        throttle_temp: float | None = 50,
+        fault_temperature: float | None = 60,
+        continuous_rotation: bool = True,
+        save: bool = False,
+    ):
         """
         Sets limits for maximum controller power at runtime
+        
+        Parameters:
+            - max_current_A = 2 (float) - Maximum current draw for each motor. Defaults at 2A.
+            - max_power_W = 300 (float) - Maximum power draw for the motor before it faults. Defaults at 300W.
+            - max_voltage = None - Maximum voltage for each controller. Default set to None
+            - max_velocity = 5 - Max velocity for the motor (in revolutions / second). Default set to 20 rev/s.
+            - throttle_temp = 50 - Temperature at which the controller starts throttling current, in degrees Celcius. Default set to 50 degrees Celcius.
+            - fault_temp = 60 - Temperature at which the controller shuts off torque output (TjMax) in degrees Celcius. Default is 60 degrees Celcius.
+            - continuous_rotation = True - Sets the servopos min and max to NaN, default set to True. You should not set this to False for drivetrain motors.
+            - save = False (bool) - Permanently save values onto flash. Should be only set to True when you are actually changing these values, or it will degrade the flash.
         """
         # no idea if this will work i just copied and pasted this from online :p
         stream = moteus.Stream(self.controller, verbose=True)
@@ -124,12 +144,39 @@ class SwerveMotor:
         await stream.write_message(b"tel stop")
         await stream.flush_read()
 
-        await stream.command(f"conf set servo.max_current_A {max_current_A}".encode("utf8"))
-        await stream.command(f"conf set servo.max_power_W {max_power_W}".encode("utf8"))
+        params = {
+            "servo.max_current_A": max_current_A,
+            "servo.max_power_W": max_power_W,
+        }
+        if max_voltage is not None:
+            params["servo.max_voltage"] = max_voltage
+            
+        if max_velocity is not None:
+            params["servo.max_velocity"] = max_velocity
+            
+        if throttle_temp is not None:
+            params["servo.derate_temperature"] = throttle_temp
+        
+        if fault_temperature is not None:
+            params["servo.fault_temperature"] = fault_temperature
+        
+        if continuous_rotation:
+            params["servopos.position_min"] = math.nan
+            params["servopos.position_max"] = math.nan
+            
+        for key, value in params.items():
+            await stream.command(f"conf set {key} {value}".encode("utf8"))
 
         if save:
             await stream.command(b"conf write")
-            
+
+        print(f"  Verified motor {self.id}:")
+        for key in params:
+            reply = await stream.command(f"conf get {key}".encode("utf8"), allow_any_response=True)
+            print(f"    {key} = {reply.decode('utf8').strip()}")
+        if save:
+            await stream.command(b"conf write")
+
     @property
     def position(self):
         return self._position
