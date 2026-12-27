@@ -69,7 +69,14 @@ async def main():
         print("Configuring current and power limits...")
         for motor in sw_drive.motors_list.values():
             print(f"  Configuring motor {motor.id}...")
-            await motor.configure_limits(2, 300, False) # 3 Amps, 300 Watts max
+            await motor.configure_limits(
+                max_current=2, # 2 amps
+                max_power=300, # 300 watts max
+                max_velocity=3, # 3 revs / sec
+                throttle_temp=50, # 50 degrees Celcius
+                fault_temp=60, # 60 degrees Celcius
+                save=False
+            )
 
         print("Starting controller...")
         controller = Controller()
@@ -81,6 +88,7 @@ async def main():
         prev_time = time.monotonic()
 
         print("Setting continuous PID controller")
+        
         # -- Steer Processing --
         heading_pid = PIDController(4.0, 0.0, 0.1) # magic values, replace them with actually tested vals
         heading_pid.enableContinuousInput(-math.pi, math.pi) # allows for smooth wrap around

@@ -116,12 +116,12 @@ class SwerveMotor:
 
     async def configure_limits(
         self,
-        max_current_A: float = 2,
-        max_power_W: float = 300,
+        max_current: float = 2,
+        max_power: float = 300,
         max_voltage: float | None = None,
         max_velocity: float | None = 20,
         throttle_temp: float | None = 50,
-        fault_temperature: float | None = 60,
+        fault_temp: float | None = 60,
         continuous_rotation: bool = True,
         save: bool = False,
     ):
@@ -145,8 +145,8 @@ class SwerveMotor:
         await stream.flush_read()
 
         params = {
-            "servo.max_current_A": max_current_A,
-            "servo.max_power_W": max_power_W,
+            "servo.max_current_A": max_current,
+            "servo.max_power_W": max_power,
         }
         if max_voltage is not None:
             params["servo.max_voltage"] = max_voltage
@@ -157,8 +157,8 @@ class SwerveMotor:
         if throttle_temp is not None:
             params["servo.derate_temperature"] = throttle_temp
         
-        if fault_temperature is not None:
-            params["servo.fault_temperature"] = fault_temperature
+        if fault_temp is not None:
+            params["servo.fault_temperature"] = fault_temp
         
         if continuous_rotation:
             params["servopos.position_min"] = math.nan
