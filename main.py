@@ -15,6 +15,7 @@ import Utils.Conversions as Conversions
 async def main():
     sw_drive: SwerveDrive | None = None
     yaw_offset = None
+    log_file = None
     
     try:
         transport = moteus_pi3hat.Pi3HatRouter(
@@ -36,8 +37,8 @@ async def main():
             drive=SwerveMotor(12, transport),
             steer=SwerveMotor(11, transport),
             config=ModuleConfig(
-                "FL", 
-                0,
+                name="FL",
+                steer_offset_rev=0.312729,
                 steer_inverted=True
             ) # TODO: Get abs enc offset from 0 pos
         )
@@ -46,8 +47,8 @@ async def main():
             drive=SwerveMotor(13, transport),
             steer=SwerveMotor(14, transport),
             config=ModuleConfig(
-                "FR",
-                0
+                name="FR",
+                steer_offset_rev=0.134552
             ) # TODO: Get abs enc offset from 0 pos
         )
 
@@ -55,8 +56,8 @@ async def main():
             drive=SwerveMotor(15, transport),
             steer=SwerveMotor(16, transport),
             config=ModuleConfig(
-                "BR",
-                0,
+                name="BR",
+                steer_offset_rev=0.378342,
                 drive_inverted=True
             ) # TODO: Get abs enc offset from 0 pos
         )
@@ -65,8 +66,8 @@ async def main():
             drive=SwerveMotor(17, transport),
             steer=SwerveMotor(18, transport),
             config=ModuleConfig(
-                "BL",
-                0,
+                name="BL",
+                steer_offset_rev=0.348053,
                 drive_inverted=True
             ) # TODO: Get abs enc offset from 0 pos
         )
@@ -105,7 +106,11 @@ async def main():
 
         clamped_angular_vel: float = 0.0
 
-        print("Entering control loop...")
+        # Query real initial motor positions before entering the loop
+        await sw_drive.update()
+        last_steer_pos = [module.steer.position for module in sw_drive.modules]
+
+        print("Entering control loop (logging steer telemetry to steer_debug.log)...")
         while True:
             # -- Handle IMU First --
             attitude = await transport.attitude()
@@ -150,34 +155,38 @@ async def main():
             
             # -- Time delta since last command execution
             elapsed_time = time.monotonic()
-            
             deltatime = elapsed_time - prev_time
             prev_time = elapsed_time
-            
-            states = kinematics.swerveModuleStates(
-                velocity_x=velocity_x,
-                velocity_y=velocity_y,
-                angular_velocity=clamped_angular_vel,
-                current_angle_radians=module_angles,
-                heading_radians=heading_radians,
-                deltatime=deltatime
-            )
-            
-            # loops through each module to apply its value
-            for i in range(len(sw_drive.modules)):
-                module = sw_drive.modules[i]
-                state = states[i]
-                
-                # Convert desired vals back into units moteus can understand (revolutions, rev/s)
-                steer_pos = Conversions.radianstoRevolutions(state, module)
-                drive_vel = Conversions.velocityToRevolutions(state)
-                
-                # State setting for the module, waiting for it to update
-                module.set_state(
-                    steer_pos=steer_pos,
-                    drive_vel=drive_vel
+
+            if velocity_x == 0.0 and velocity_y == 0.0 and clamped_angular_vel == 0.0:
+                for i in range(len(sw_drive.modules)):
+                    sw_drive.modules[i].set_state(steer_pos=last_steer_pos[i], drive_vel=0.0)
+            else:
+                states = kinematics.swerveModuleStates(
+                    velocity_x=velocity_x,
+                    velocity_y=velocity_y,
+                    angular_velocity=clamped_angular_vel,
+                    current_angle_radians=module_angles,
+                    heading_radians=heading_radians,
+                    deltatime=deltatime
                 )
                 
+                # loops through each module to apply its value
+                for i in range(len(sw_drive.modules)):
+                    module = sw_drive.modules[i]
+                    state = states[i]
+                    
+                    # Convert desired vals back into units moteus can understand (revolutions, rev/s)
+                    steer_pos = Conversions.radianstoRevolutions(state, module)
+                    drive_vel = Conversions.velocityToRevolutions(state)
+                    last_steer_pos[i] = steer_pos
+                    
+                    # State setting for the module, waiting for it to update
+                    module.set_state(
+                        steer_pos=steer_pos,
+                        drive_vel=drive_vel
+                    )
+                    
             await sw_drive.update()
 
             await asyncio.sleep(0.02)  # ~50 Hz, well inside watchdog_timeout
