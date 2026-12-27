@@ -112,19 +112,20 @@ IMPORTANT: While calibrating, make sure any motor that is being calibrated can f
 If you want to calibrate multiple motors (on different can busses), [motor id here] should be comma-separated
 
 ```
-python3 -m moteus.moteus_tool -t [motor id here] --calibrate
+python -m moteus.moteus_tool --pi3hat-cfg "[bus=motors, command separated]" -t [motor ids, comma separated] --calibrate
 ```
 
 Ex for 2 motors:
 ```
-python3 -m moteus.moteus_tool -t 1,2 --calibrate
+python3 -m moteus.moteus_tool --pi3hat-cfg "1=1,2" -t 1,2 --calibrate
 ```
 
 If the motor is mounted inside of a drivetrain already, and you don't want to unmount it, run this command:
 
 ```
-python --pi3hat-cfg [bus=motors, command separated] -t [motor ids, comma separated] --calibrate --cal-motor-power [Note below] --cal-ll-encoder-speed 2
+python -m moteus.moteus_tool --pi3hat-cfg [bus=motors, command separated] -t "[motor ids, comma separated]" --calibrate --cal-motor-power [Note below] --cal-ll-encoder-speed 2
 ```
+
 
 Note: Start off small with the cal-motor-power (around 10). The most you should go to is around 25, afterwards you should just remove the motor from the drivetrain and test it freely spinning. Always remember, the motor cannot be touching the ground.
 
