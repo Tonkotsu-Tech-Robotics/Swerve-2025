@@ -15,7 +15,6 @@ import Utils.Conversions as Conversions
 async def main():
     sw_drive: SwerveDrive | None = None
     yaw_offset = None
-    log_file = None
     
     try:
         transport = moteus_pi3hat.Pi3HatRouter(
@@ -39,8 +38,8 @@ async def main():
             config=ModuleConfig(
                 name="FL",
                 steer_offset_rev=0.312729,
-                steer_inverted=True
-            ) # TODO: Get abs enc offset from 0 pos
+                steer_inverted=False,
+            )
         )
 
         front_right = SwerveModule(
@@ -48,8 +47,9 @@ async def main():
             steer=SwerveMotor(14, transport),
             config=ModuleConfig(
                 name="FR",
-                steer_offset_rev=0.134552
-            ) # TODO: Get abs enc offset from 0 pos
+                steer_offset_rev=0.134552,
+                steer_inverted=True
+            )
         )
 
         back_right = SwerveModule(
@@ -58,8 +58,9 @@ async def main():
             config=ModuleConfig(
                 name="BR",
                 steer_offset_rev=0.378342,
-                drive_inverted=True
-            ) # TODO: Get abs enc offset from 0 pos
+                steer_inverted=True,
+                drive_inverted=False
+            )
         )
 
         back_left = SwerveModule(
@@ -68,8 +69,8 @@ async def main():
             config=ModuleConfig(
                 name="BL",
                 steer_offset_rev=0.348053,
-                drive_inverted=True
-            ) # TODO: Get abs enc offset from 0 pos
+                steer_inverted=True
+            )
         )
 
         sw_drive = SwerveDrive(
@@ -159,8 +160,13 @@ async def main():
             prev_time = elapsed_time
 
             if velocity_x == 0.0 and velocity_y == 0.0 and clamped_angular_vel == 0.0:
-                for i in range(len(sw_drive.modules)):
-                    sw_drive.modules[i].set_state(steer_pos=last_steer_pos[i], drive_vel=0.0)
+                # Not holding at a fixed position
+                for motor in sw_drive.motors_list.values():
+                    motor.stop()
+                    
+                # Holding at a fixed position
+                # for i in range(len(sw_drive.modules)):
+                #     sw_drive.modules[i].set_state(steer_pos=last_steer_pos[i], drive_vel=0.0)
             else:
                 states = kinematics.swerveModuleStates(
                     velocity_x=velocity_x,
