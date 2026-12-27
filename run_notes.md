@@ -36,6 +36,8 @@ You will have to figure out what motors you have first (as well as their ids) be
 python3 -m moteus.moteus_tool --info
 ```
 
+Also, if you want, you can run the file I have at [find_motor_ids.py](./find_motor_ids.py). That will tell you what IDs are on which busses. It checks the first 20 IDs, so if you want to check for more than that, increase the range.
+
 NOTE: If you have more than one motor you want to tune, you will have to adjust their IDs individually.
 
 After figuring out what motors you have, run this command:
