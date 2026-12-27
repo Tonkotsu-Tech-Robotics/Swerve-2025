@@ -143,7 +143,7 @@ class SwerveMotor:
         await stream.flush_read()
         await stream.write_message(b"tel stop")
         await stream.flush_read()
-
+        
         params = {
             "servo.max_current_A": max_current,
             "servo.max_power_W": max_power,
@@ -154,12 +154,16 @@ class SwerveMotor:
         if max_velocity is not None:
             params["servo.max_velocity"] = max_velocity
             
-        if throttle_temp is not None:
-            params["servo.derate_temperature"] = throttle_temp
-        
         if fault_temp is not None:
+
             params["servo.fault_temperature"] = fault_temp
-        
+            if throttle_temp is not None:
+                if fault_temp < throttle_temp:
+                    print("Fault temperature is greater than throttle temperature, setting fault temperature to throttle temperature.")
+                    fault_temp = throttle_temp
+            
+                params["servo.temperature_margin"] = fault_temp - throttle_temp
+                
         if continuous_rotation:
             params["servopos.position_min"] = math.nan
             params["servopos.position_max"] = math.nan

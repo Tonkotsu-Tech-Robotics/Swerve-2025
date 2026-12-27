@@ -46,7 +46,7 @@ async def main():
                 (1, 1),
                 0,
                 steer_inverted=True
-                ) # TODO: Get abs enc offset from 0 pos
+            ) # TODO: Get abs enc offset from 0 pos
         )
 
         back_right = SwerveModule(
@@ -70,9 +70,9 @@ async def main():
         for motor in sw_drive.motors_list.values():
             print(f"  Configuring motor {motor.id}...")
             await motor.configure_limits(
-                max_current=2, # 2 amps
+                max_current=2, # 1 amp(s)
                 max_power=300, # 300 watts max
-                max_velocity=3, # 3 revs / sec
+                max_velocity=3, # 3 rev / sec
                 throttle_temp=50, # 50 degrees Celcius
                 fault_temp=60, # 60 degrees Celcius
                 save=False
