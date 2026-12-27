@@ -35,30 +35,40 @@ async def main():
         front_left = SwerveModule(
             drive=SwerveMotor(12, transport),
             steer=SwerveMotor(11, transport),
-            config=ModuleConfig("FL", (1, -1), 0) # TODO: Get abs enc offset from 0 pos
+            config=ModuleConfig(
+                "FL", 
+                0,
+                steer_inverted=True
+            ) # TODO: Get abs enc offset from 0 pos
         )
 
         front_right = SwerveModule(
             drive=SwerveMotor(13, transport),
             steer=SwerveMotor(14, transport),
             config=ModuleConfig(
-                "FR", 
-                (1, 1),
-                0,
-                steer_inverted=True
+                "FR",
+                0
             ) # TODO: Get abs enc offset from 0 pos
         )
 
         back_right = SwerveModule(
             drive=SwerveMotor(15, transport),
             steer=SwerveMotor(16, transport),
-            config=ModuleConfig("BR", (-1, 1), 0) # TODO: Get abs enc offset from 0 pos
+            config=ModuleConfig(
+                "BR",
+                0,
+                drive_inverted=True
+            ) # TODO: Get abs enc offset from 0 pos
         )
 
         back_left = SwerveModule(
             drive=SwerveMotor(17, transport),
             steer=SwerveMotor(18, transport),
-            config=ModuleConfig("BL", (-1, -1), 0) # TODO: Get abs enc offset from 0 pos
+            config=ModuleConfig(
+                "BL",
+                0,
+                drive_inverted=True
+            ) # TODO: Get abs enc offset from 0 pos
         )
 
         sw_drive = SwerveDrive(

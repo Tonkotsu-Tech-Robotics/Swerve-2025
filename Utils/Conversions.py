@@ -19,7 +19,7 @@ def radianstoRevolutions(state: SwerveModuleState, module: SwerveModule):
         math.cos(state.angle.radians() - current_rad),
     )
     
-    delta_rev = module.steer.position + (delta_rad / (2 * math.pi)) * Constants.STEER_MOTOR_GEAR_RATIO
+    delta_rev = (delta_rad / (2 * math.pi)) * Constants.STEER_MOTOR_GEAR_RATIO
     
     if module.config.steer_inverted:
         delta_rev = -delta_rev
@@ -49,7 +49,7 @@ def getPolarFromControllerCartesian(x: float, y: float) -> tuple:
         
         radius = math.hypot(x, y)
         # Comes from r = arctan(y/x)
-        radian = math.atan2(y, x)
+        radian = math.atan2(-x, y)
         
         if radius < Constants.CONTROLLER_DEADBAND:
             radius = 0.0
