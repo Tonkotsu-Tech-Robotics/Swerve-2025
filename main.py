@@ -69,7 +69,7 @@ async def main():
         print("Configuring current and power limits...")
         for motor in sw_drive.motors_list.values():
             print(f"  Configuring motor {motor.id}...")
-            await motor.configure_limits(3, 300, False) # 3 Amps, 300 Watts max
+            await motor.configure_limits(2, 300, False) # 3 Amps, 300 Watts max
 
         print("Starting controller...")
         controller = Controller()

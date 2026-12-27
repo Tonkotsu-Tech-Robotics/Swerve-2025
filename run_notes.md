@@ -47,6 +47,7 @@ python3 -m moteus_gui.tview -t [motor id]
 NOTE: If you want to have multiple motors, it can be dash-separated for a range or comma-separated for individual motors. Examples are given below.
 
 Ex: Comma-separated values for tview in ids 11 and 12
+
 ```
 python3 -m moteus_gui.tview -t 11,12
 ```
@@ -90,6 +91,7 @@ Wait for tview to redo some configurations
 ```
 15>conf write
 ```
+
 
 Quick rundown of the commands we just ran:
 
