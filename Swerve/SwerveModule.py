@@ -17,6 +17,9 @@ class SwerveModule:
         :param steer_pos (float) A position target for the steer motor representative of the current rotation of the wheel base
         :param drive_vel (float) A velocity target for the drive motor on what speed the wheel should be spinning at
         """
+        if self.config.drive_inverted:
+            drive_vel = -drive_vel
+        
         self.steer.set_target_position(pos=steer_pos, vel=0.0) # Change velocity later, just a magic number for rn
         self.drive.set_target_position(pos=float("nan"), vel=drive_vel)
 

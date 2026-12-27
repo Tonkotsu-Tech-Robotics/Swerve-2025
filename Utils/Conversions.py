@@ -7,7 +7,10 @@ from wpimath.kinematics import SwerveModuleState
 # Conversion factors for moteus - WPILib compatibility
 def revolutionsToRadians(module: SwerveModule) -> float:
     adjusted_pos = module.steer.position - module.config.steer_offset_rev
-    return (adjusted_pos / Constants.STEER_MOTOR_GEAR_RATIO) * (2 * math.pi)
+    rad = (adjusted_pos / Constants.STEER_MOTOR_GEAR_RATIO) * (2 * math.pi)
+    if module.config.steer_inverted:
+        return -rad
+    return rad
   
 def radianstoRevolutions(state: SwerveModuleState, module: SwerveModule):
     current_rad = revolutionsToRadians(module)
@@ -15,7 +18,12 @@ def radianstoRevolutions(state: SwerveModuleState, module: SwerveModule):
         math.sin(state.angle.radians() - current_rad),
         math.cos(state.angle.radians() - current_rad),
     )
-    return module.steer.position + (delta_rad / (2 * math.pi)) * Constants.STEER_MOTOR_GEAR_RATIO
+    
+    delta_rev = module.steer.position + (delta_rad / (2 * math.pi)) * Constants.STEER_MOTOR_GEAR_RATIO
+    
+    if module.config.steer_inverted:
+        delta_rev = -delta_rev
+    return module.steer.position + delta_rev
 
 def velocityToRevolutions(state: SwerveModuleState):
     rotationalSpeed = state.speed / (math.pi * Constants.WHEEL_DIAMETER)
