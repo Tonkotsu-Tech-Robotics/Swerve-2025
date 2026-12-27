@@ -6,8 +6,9 @@ busses = [1, 2, 3, 4, 5]
 id_range = range(1, 20) # checks the first 20 ids
 time_per_motor = 0.05 # in seconds
 
-async def main():
+async def find_ids():
     parent = pi3hat.Pi3HatDevice()
+    architecture = {}
     
     for bus in busses:
         # copy and pasted code i have no idea what this does but it works
@@ -26,5 +27,8 @@ async def main():
                 pass
 
         print(f"JC{bus}: {found}")
+        architecture[bus] = found
     
-asyncio.run(main())
+    return architecture
+    
+asyncio.run(find_ids())
