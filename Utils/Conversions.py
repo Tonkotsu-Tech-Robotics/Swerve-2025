@@ -12,18 +12,15 @@ def revolutionsToRadians(module: SwerveModule) -> float:
         return -rad
     return rad
   
-def radianstoRevolutions(state: SwerveModuleState, module: SwerveModule):
-    current_rad = revolutionsToRadians(module)
-    delta_rad = math.atan2(
-        math.sin(state.angle.radians() - current_rad),
-        math.cos(state.angle.radians() - current_rad),
-    )
-    
-    delta_rev = (delta_rad / (2 * math.pi)) * Constants.STEER_MOTOR_GEAR_RATIO
-    
-    if module.config.steer_inverted:
-        delta_rev = -delta_rev
-    return module.steer.position + delta_rev
+def radianstoRevolutions(state: SwerveModuleState, module: SwerveModule) -> float:
+    target_rad = -state.angle.radians() if module.config.steer_inverted else state.angle.radians()
+    offset = module.config.steer_offset_rev
+
+    base_target_rev = (target_rad / (2 * math.pi)) * Constants.STEER_MOTOR_GEAR_RATIO + offset
+
+    # rounds to the nearest wheel turn so moteus wraps cleanly.
+    turns = round((module.steer.position - base_target_rev) / Constants.STEER_MOTOR_GEAR_RATIO)
+    return base_target_rev + turns * Constants.STEER_MOTOR_GEAR_RATIO
 
 def velocityToRevolutions(state: SwerveModuleState):
     rotationalSpeed = state.speed / (math.pi * Constants.WHEEL_DIAMETER)
