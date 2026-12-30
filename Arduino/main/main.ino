@@ -17,16 +17,25 @@ const int ARM_SERVO_MAX = 2500;
 const int WRIST_SERVO_MIN = 500;
 const int WRIST_SERVO_MAX = 2500;
 
+const unsigned long MOVE_INTERVAL_MILLISECONDS = 20;
+const int STEP_MICROSECONDS = 10;
+
+int armDirection = 0;
+int wristDirection = 0;
+int armMicrosecond = 1500;
+int wristMicrosecond = 1500;
+unsigned long lastMoveTime = 0;
+
 Adafruit_NeoPixel strip(NUM_LEDS, LED_ID, NEO_GRB + NEO_KHZ800);
 
 void setup() {
     Serial.begin(115200);
 
-    armServo.attach(ARM_SERVO_ID, 500, 2500);
-    wristServo.attach(WRIST_SERVO_ID, 500, 2500);
+    armServo.attach(ARM_SERVO_ID, ARM_SERVO_MIN, ARM_SERVO_MAX);
+    wristServo.attach(WRIST_SERVO_ID, WRIST_SERVO_MIN, WRIST_SERVO_MAX);
 
-    armServo.writeMicroseconds(1500);
-    wristServo.writeMicroseconds(1500);
+    armServo.writeMicroseconds(armMicrosecond);
+    wristServo.writeMicroseconds(wristMicrosecond);
 
     // set initial pinouts output to OUTPUT
     pinMode(LED_ID, OUTPUT);
@@ -112,6 +121,6 @@ void updateServos() {
 }
 
 void loop() {
-    handleSerial()
-    updateServos()
+    handleSerial();
+    updateServos();
 }
