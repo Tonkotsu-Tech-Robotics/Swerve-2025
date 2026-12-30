@@ -34,6 +34,13 @@ class ArduinoController:
             self.send(f"LED:{rgb[0]},{rgb[1]},{rgb[2]}")
             self._last_led = rgb
 
+    def set_led_pulse(self, r: int, g: int, b: int):
+        rgb = (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)))
+        state = ("PULSE", rgb)
+        if state != self._last_led:
+            self.send(f"PULSE:{rgb[0]},{rgb[1]},{rgb[2]}")
+            self._last_led = state
+
     def close(self):
         if self.serial.is_open:
             self.set_arm(0)

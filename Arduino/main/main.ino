@@ -20,11 +20,21 @@ const int WRIST_SERVO_MAX = 2500;
 const unsigned long MOVE_INTERVAL_MILLISECONDS = 20;
 const int STEP_MICROSECONDS = 10;
 
+const unsigned long PULSE_PERIOD_MS = 3500;
+const unsigned long LED_UPDATE_INTERVAL_MS = 20;
+const float PULSE_MIN_BRIGHTNESS = 0.08f;
+
 int armDirection = 0;
 int wristDirection = 0;
 int armMicrosecond = 1500;
 int wristMicrosecond = 1500;
 unsigned long lastMoveTime = 0;
+
+bool ledPulsing = false;
+int pulseR = 0;
+int pulseG = 0;
+int pulseB = 0;
+unsigned long lastLedUpdate = 0;
 
 Adafruit_NeoPixel strip(NUM_LEDS, LED_ID, NEO_GRB + NEO_KHZ800);
 
@@ -92,11 +102,28 @@ void handleSerial() {
                 int g = payload.substring(comma + 1, comma_2).toInt();
                 int b = payload.substring(comma_2 + 1).toInt();
 
+                ledPulsing = false;
                 setAllLeds(r, g, b);
                 Serial.print("ACK: LED ");
                 Serial.println(payload);
             } else {
                 Serial.println("ERR: Use format LED:R,G,B");
+            }
+        } else if (cmd == "PULSE") {
+            // Format: PULSE:R,G,B
+            int comma = payload.indexOf(',');
+            int comma_2 = payload.indexOf(',', comma + 1);
+
+            if (comma != -1 && comma_2 != -1) {
+                pulseR = constrain(payload.substring(0, comma).toInt(), 0, 255);
+                pulseG = constrain(payload.substring(comma + 1, comma_2).toInt(), 0, 255);
+                pulseB = constrain(payload.substring(comma_2 + 1).toInt(), 0, 255);
+
+                ledPulsing = true;
+                Serial.print("ACK: PULSE ");
+                Serial.println(payload);
+            } else {
+                Serial.println("ERR: Use format PULSE:R,G,B");
             }
         } else {
             Serial.println("ERR: Unknown command");
@@ -120,7 +147,21 @@ void updateServos() {
     }
 }
 
+void updateLeds() {
+    if (!ledPulsing) return;
+    unsigned long currentTime = millis();
+    if (currentTime - lastLedUpdate < LED_UPDATE_INTERVAL_MS) return;
+    lastLedUpdate = currentTime;
+
+    float phase = (currentTime % PULSE_PERIOD_MS) / (float)PULSE_PERIOD_MS;
+    float wave = 0.5f * (1.0f - cosf(phase * 2.0f * PI));
+    float scale = PULSE_MIN_BRIGHTNESS + (1.0f - PULSE_MIN_BRIGHTNESS) * wave;
+
+    setAllLeds((int)(pulseR * scale), (int)(pulseG * scale), (int)(pulseB * scale));
+}
+
 void loop() {
     handleSerial();
     updateServos();
+    updateLeds();
 }
