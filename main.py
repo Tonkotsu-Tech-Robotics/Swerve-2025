@@ -201,6 +201,7 @@ async def main():
             await asyncio.sleep(0.05)
 
         last_telem_time = 0.0
+        prev_dpad = XboxMapping.DPAD_NEUTRAL
 
         try:
             arduino = ArduinoController("/dev/ttyACM0")
@@ -245,18 +246,12 @@ async def main():
 
             # -- D-pad -> Arduino arm / wrist --
             if arduino is not None:
-                arm_dir = (
-                    1 if controller.get_dpad_direction(XboxMapping.DPAD_UP)
-                    else -1 if controller.get_dpad_direction(XboxMapping.DPAD_DOWN)
-                    else 0
-                )
-                wrist_dir = (
-                    1 if controller.get_dpad_direction(XboxMapping.DPAD_RIGHT)
-                    else -1 if controller.get_dpad_direction(XboxMapping.DPAD_LEFT)
-                    else 0
-                )
-                arduino.set_arm(arm_dir)
-                arduino.set_wrist(wrist_dir)
+                hx, hy = controller.get_dpad()
+                if (hx, hy) != prev_dpad:
+                    print(f"[DPAD] ({hx}, {hy})")
+                    prev_dpad = (hx, hy)
+                arduino.set_arm(hy)
+                arduino.set_wrist(hx)
                 arduino.poll()
 
             # -- Time delta since last command execution --

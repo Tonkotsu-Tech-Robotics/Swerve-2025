@@ -65,7 +65,10 @@ class Controller:
                 self.joystick.rumble(0, 0, 1000)
             except Exception:
                 pass
-            print(f"Joystick initialized: {self.joystick.get_name()}")
+            print(
+                f"Joystick initialized: {self.joystick.get_name()} "
+                f"(axes={self.joystick.get_numaxes()}, buttons={self.joystick.get_numbuttons()}, hats={self.joystick.get_numhats()})"
+            )
         else:
             print("No joystick found.")
 
