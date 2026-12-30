@@ -78,7 +78,7 @@ async def main():
             config=ModuleConfig(
                 name="FR",
                 steer_offset_rev=0.134552,
-                steer_inverted=True
+                steer_inverted=False
             )
         )
 
@@ -88,7 +88,7 @@ async def main():
             config=ModuleConfig(
                 name="BR",
                 steer_offset_rev=0.378342,
-                steer_inverted=True,
+                steer_inverted=False,
                 drive_inverted=False
             )
         )
@@ -99,7 +99,7 @@ async def main():
             config=ModuleConfig(
                 name="BL",
                 steer_offset_rev=0.348053,
-                steer_inverted=True
+                steer_inverted=False
             )
         )
 
