@@ -12,6 +12,7 @@ from wpimath.controller import PIDController
 import Utils.Constants as Constants
 import Utils.Conversions as Conversions
 from Utils.MotorChecks import detect_active_modules
+from Utils.Arduino import ArduinoController
 
 def _slew_limit(current: float, target: float, max_rate: float | None, dt: float) -> float:
     if max_rate is None:
@@ -21,7 +22,6 @@ def _slew_limit(current: float, target: float, max_rate: float | None, dt: float
     if abs(delta) <= max_delta:
         return target
     return current + math.copysign(max_delta, delta)
-
 
 async def main():
     sw_drive: SwerveDrive | None = None
@@ -200,6 +200,9 @@ async def main():
             await asyncio.sleep(0.05)
 
         last_telem_time = 0.0
+        
+        arduino = ArduinoController("/dev/ttyACM0")
+        arduino.set_led(0, 255, 0)  # optional status color
 
         print("Entering control loop (press Y to zero steer offsets, Start to zero heading)...")
         while True:
