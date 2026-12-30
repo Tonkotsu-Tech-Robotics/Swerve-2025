@@ -63,11 +63,11 @@ async def main():
         )
 
         front_left = SwerveModule(
-            drive=SwerveMotor(15, transport, **drive_motor_kwargs),
-            steer=SwerveMotor(16, transport, **steer_motor_kwargs),
+            drive=SwerveMotor(11, transport, **drive_motor_kwargs),
+            steer=SwerveMotor(12, transport, **steer_motor_kwargs),
             config=ModuleConfig(
                 name="FL",
-                steer_offset_rev=0.378342,
+                steer_offset_rev=0.312729,
                 drive_inverted=False,
                 steer_inverted=False,
             )
@@ -85,11 +85,11 @@ async def main():
         )
 
         back_right = SwerveModule(
-            drive=SwerveMotor(11, transport, **drive_motor_kwargs),
-            steer=SwerveMotor(12, transport, **steer_motor_kwargs),
+            drive=SwerveMotor(15, transport, **drive_motor_kwargs),
+            steer=SwerveMotor(16, transport, **steer_motor_kwargs),
             config=ModuleConfig(
                 name="BR",
-                steer_offset_rev=0.312729,
+                steer_offset_rev=0.378342,
                 drive_inverted=False,
                 steer_inverted=False,
             )
@@ -199,6 +199,8 @@ async def main():
                 yaw_offset = attitude.euler_rad.yaw
             await asyncio.sleep(0.05)
 
+        last_telem_time = 0.0
+
         print("Entering control loop (press Y to zero steer offsets, Start to zero heading)...")
         while True:
             # -- Handle IMU First --
@@ -277,6 +279,7 @@ async def main():
                 # Not holding at a fixed position
                 for motor in sw_drive.motors_list.values():
                     motor.stop()
+                telem_states = None
                     
                 # Holding at a fixed position
                 # for i in range(len(sw_drive.modules)):
@@ -290,6 +293,7 @@ async def main():
                     heading_radians=heading_radians,
                     deltatime=deltatime
                 )
+                telem_states = states
                 
                 # loops through each active module using its matching kinematics index
                 for i, (idx, module) in enumerate(active_entries):
@@ -305,6 +309,35 @@ async def main():
                     module.set_state(
                         steer_pos=steer_pos,
                         drive_vel=drive_vel
+                    )
+
+            if Constants.DEBUG_TELEMETRY and (elapsed_time - last_telem_time) >= Constants.DEBUG_TELEMETRY_INTERVAL_S:
+                last_telem_time = elapsed_time
+                rx = controller.get_axis(XboxMapping.RIGHT_X)
+                ry = controller.get_axis(XboxMapping.RIGHT_Y)
+                print(
+                    f"[TELEM] hdg={math.degrees(heading_radians):+6.1f}deg | "
+                    f"cmd vx={velocity_x:+.2f} vy={velocity_y:+.2f} w={clamped_angular_vel:+.2f} | "
+                    f"L=({left_x:+.2f},{left_y:+.2f}) R=({rx:+.2f},{ry:+.2f})"
+                )
+                for idx, module in active_entries:
+                    d_tag = f"d{module.drive.id}" if module.drive_enabled else f"d{module.drive.id}!"
+                    s_tag = f"s{module.steer.id}" if module.steer_enabled else f"s{module.steer.id}!"
+                    act_deg = f"{math.degrees(module_angles[idx]):+6.1f}" if module.steer_enabled else "   ---"
+                    if telem_states is not None:
+                        st = telem_states[idx]
+                        tgt_deg = f"{math.degrees(st.angle.radians()):+6.1f}"
+                        raw_dv = Conversions.velocityToRevolutions(st)
+                        sent_dv = -raw_dv if module.config.drive_inverted else raw_dv
+                        dv_str = f"{sent_dv:+6.2f}" if module.drive_enabled else "   ---"
+                    else:
+                        tgt_deg = "  STOP"
+                        dv_str = "  STOP"
+                    di = "T" if module.config.drive_inverted else "F"
+                    si = "T" if module.config.steer_inverted else "F"
+                    print(
+                        f"  {module.config.name} ({d_tag}/{s_tag}): "
+                        f"tgt={tgt_deg} act={act_deg} dvel={dv_str} rev/s (di={di} si={si})"
                     )
                     
             await sw_drive.update()

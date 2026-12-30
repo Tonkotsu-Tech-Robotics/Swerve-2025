@@ -69,3 +69,7 @@ ROTATION_DEADBAND = 0.1    # Right stick deadband in [0, 1]
 CONTROLLER_DEADBAND = TRANSLATION_DEADBAND # Kept for backwards compatibility
 LOOP_DT_S = 0.02           # Target control loop period (s), ~50 Hz
 MAX_DT_S = 0.1             # Clamp max dt passed to discretize / slew limiter (s)
+
+# === Debug ===
+DEBUG_TELEMETRY = True            # Set False to disable periodic telemetry prints
+DEBUG_TELEMETRY_INTERVAL_S = 0.5  # Seconds between telemetry snapshots
