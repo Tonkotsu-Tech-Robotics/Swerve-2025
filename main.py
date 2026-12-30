@@ -11,6 +11,7 @@ from Utils.Controller import Controller, XboxMapping
 from wpimath.controller import PIDController
 import Utils.Constants as Constants
 import Utils.Conversions as Conversions
+from Utils.MotorChecks import detect_active_modules
 
 async def main():
     sw_drive: SwerveDrive | None = None
@@ -73,8 +74,14 @@ async def main():
             )
         )
 
+        all_modules = [front_left, front_right, back_right, back_left]
+        active_entries = await detect_active_modules(all_modules, transport)
+        if not active_entries:
+            print("No complete swerve modules detected. Exiting.")
+            return
+
         sw_drive = SwerveDrive(
-            [front_left, front_right, back_right, back_left],
+            [module for _, module in active_entries],
             transport
         )
         
@@ -110,8 +117,9 @@ async def main():
         # Query real initial motor positions before entering the loop
         await sw_drive.update()
         last_steer_pos = [module.steer.position for module in sw_drive.modules]
+        prev_zero_pressed = False
 
-        print("Entering control loop (logging steer telemetry to steer_debug.log)...")
+        print("Entering control loop (press Y to zero steer offsets, Start to zero heading)...")
         while True:
             # -- Handle IMU First --
             attitude = await transport.attitude()
@@ -131,6 +139,17 @@ async def main():
             else:
                 heading_radians = 0.0
             
+            # Press Y once after aligning all wheels straight forward to zero steer offsets
+            zero_pressed = controller.get_button(XboxMapping.BUTTON_Y)
+            if zero_pressed and not prev_zero_pressed:
+                for i, module in enumerate(sw_drive.modules):
+                    module.config.steer_offset_rev = module.steer.position
+                    last_steer_pos[i] = module.steer.position
+                print("Zeroed steer offsets:")
+                for module in sw_drive.modules:
+                    print(f"  {module.config.name}: steer_offset_rev={module.config.steer_offset_rev:.6f}")
+            prev_zero_pressed = zero_pressed
+
             # -- Base controller mapping --
             left_x = controller.get_axis(XboxMapping.LEFT_X)
             left_y = -controller.get_axis(XboxMapping.LEFT_Y)
@@ -150,9 +169,10 @@ async def main():
             else:
                 clamped_angular_vel = 0.0
             
-            # TODO: Apply conversion to fetched vals
-            # remove 0.0 when I get the front left module gear fixed
-            module_angles = [Conversions.revolutionsToRadians(module) for module in sw_drive.modules]
+            # Fill only active modules in their [FL, FR, BR, BL] kinematics slots
+            module_angles = [0.0] * len(all_modules)
+            for idx, module in active_entries:
+                module_angles[idx] = Conversions.revolutionsToRadians(module)
             
             # -- Time delta since last command execution
             elapsed_time = time.monotonic()
@@ -177,10 +197,9 @@ async def main():
                     deltatime=deltatime
                 )
                 
-                # loops through each module to apply its value
-                for i in range(len(sw_drive.modules)):
-                    module = sw_drive.modules[i]
-                    state = states[i]
+                # loops through each active module using its matching kinematics index
+                for i, (idx, module) in enumerate(active_entries):
+                    state = states[idx]
                     
                     # Convert desired vals back into units moteus can understand (revolutions, rev/s)
                     steer_pos = Conversions.radianstoRevolutions(state, module)
