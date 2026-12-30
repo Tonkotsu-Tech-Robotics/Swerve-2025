@@ -61,10 +61,11 @@ void loop() {
         }
 
         String cmd = message.substring(0, separator);
-        int value = message.substring(separator + 1).toInt();
+        String payload = message.substring(separator + 1);
 
         // selector between different 
         if (cmd == "ARM") {
+            int value = payload.toInt();
             if (value >= ARM_SERVO_MIN && value <= ARM_SERVO_MAX) {
                 armServo.writeMicroseconds(value);
                 Serial.print("ACK: ARM ");
@@ -73,6 +74,7 @@ void loop() {
                 Serial.println("ERR: ARM out of range");
             }
         } else if (cmd == "WRIST") {
+            int value = payload.toInt();
             if (value >= WRIST_SERVO_MIN && value <= WRIST_SERVO_MAX) {
                 wristServo.writeMicroseconds(value);
                 Serial.print("ACK: WRIST ");
@@ -81,9 +83,23 @@ void loop() {
                 Serial.println("ERR: WRIST out of range");
             }
         } else if (cmd == "LED") {
-            digitalWrite(LED_ID, value > 0 ? HIGH : LOW);
-            Serial.print("ACK: LED ");
-            Serial.println(value > 0 ? "ON" : "OFF");
+
+            // Format: LED:R,G,B
+            int comma = payload.indexOf(',');
+            int comma_2 = payload.indexOf(',', comma + 1);
+
+            // if format valid
+            if (comma != -1 && comma_2 != -1) {
+                int r = payload.substring(0, comma).toInt();
+                int g = payload.substring(comma + 1, comma_2).toInt();
+                int b = payload.substring(comma_2 + 1).toInt();
+
+                setAllLeds(r, g, b);
+                Serial.print("ACK: LED ");
+                Serial.println(payload);
+            } else {
+                Serial.println("ERR: Use format LED:R,G,B");
+            }
         } else {
             Serial.println("ERR: Unknown command");
         }
