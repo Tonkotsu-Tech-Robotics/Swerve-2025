@@ -14,7 +14,15 @@ class ArduinoController:
         self._last_led = None
         
     def send(self, message: str):
+        print(f"[ARD TX] {message}")
         self.serial.write(f"{message}\n".encode("utf-8"))
+
+    def poll(self):
+        """Non-blocking read of any lines printed by the Arduino."""
+        while self.serial.is_open and self.serial.in_waiting > 0:
+            line = self.serial.readline().decode("utf-8", errors="replace").strip()
+            if line:
+                print(f"[ARD RX] {line}")
 
     def set_arm(self, direction: int):
         direction = max(-1, min(1, direction))

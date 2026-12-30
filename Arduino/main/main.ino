@@ -5,7 +5,7 @@
 Servo armServo;
 Servo wristServo;
 
-const int ARM_SERVO_ID = 13;
+const int ARM_SERVO_ID = 10;
 const int WRIST_SERVO_ID = 12;
 
 const int LED_ID = 11;
@@ -35,11 +35,14 @@ int pulseR = 0;
 int pulseG = 0;
 int pulseB = 0;
 unsigned long lastLedUpdate = 0;
+unsigned long lastStatusTime = 0;
+const unsigned long STATUS_INTERVAL_MS = 1000;
 
 Adafruit_NeoPixel strip(NUM_LEDS, LED_ID, NEO_GRB + NEO_KHZ800);
 
 void setup() {
     Serial.begin(115200);
+    Serial.println("BOOT");
 
     armServo.attach(ARM_SERVO_ID, ARM_SERVO_MIN, ARM_SERVO_MAX);
     wristServo.attach(WRIST_SERVO_ID, WRIST_SERVO_MIN, WRIST_SERVO_MAX);
@@ -51,9 +54,9 @@ void setup() {
     pinMode(LED_ID, OUTPUT);
 
     strip.begin();
-    // Set power draw low initially
-    strip.setBrightness(50);
-    strip.show();
+    strip.setBrightness(150);
+    setAllLeds(0, 0, 255);
+    Serial.println("READY");
 }
 
 void setAllLeds(int r, int g, int b) {
@@ -72,6 +75,8 @@ void handleSerial() {
     if (Serial.available() > 0) {
         String message = Serial.readStringUntil('\n');
         message.trim();
+        Serial.print("RX: ");
+        Serial.println(message);
 
         int separator = message.indexOf(':');
         if (separator == -1) {
@@ -160,8 +165,28 @@ void updateLeds() {
     setAllLeds((int)(pulseR * scale), (int)(pulseG * scale), (int)(pulseB * scale));
 }
 
+void printStatus() {
+    unsigned long currentTime = millis();
+    if (currentTime - lastStatusTime < STATUS_INTERVAL_MS) return;
+    lastStatusTime = currentTime;
+
+    Serial.print("STATUS: up=");
+    Serial.print(currentTime / 1000.0f, 1);
+    Serial.print("s arm=");
+    Serial.print(armDirection);
+    Serial.print("/");
+    Serial.print(armMicrosecond);
+    Serial.print(" wrist=");
+    Serial.print(wristDirection);
+    Serial.print("/");
+    Serial.print(wristMicrosecond);
+    Serial.print(" led=");
+    Serial.println(ledPulsing ? "PULSE" : "SOLID");
+}
+
 void loop() {
     handleSerial();
     updateServos();
     updateLeds();
+    printStatus();
 }

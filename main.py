@@ -257,6 +257,7 @@ async def main():
                 )
                 arduino.set_arm(arm_dir)
                 arduino.set_wrist(wrist_dir)
+                arduino.poll()
 
             # -- Time delta since last command execution --
             elapsed_time = time.monotonic()
