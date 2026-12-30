@@ -14,7 +14,11 @@ class SwerveMotor:
                  transport: moteus_pi3hat.Pi3HatRouter,
                  accel_limit: float=20.0,
                  velocity_limit: float=20.0,
-                 watchdog_timeout: float=0.5):
+                 watchdog_timeout: float=0.5,
+                 maximum_torque: float | None = None,
+                 kp_scale: float | None = None,
+                 kd_scale: float | None = None,
+                 ilimit_scale: float | None = None):
         """
         Constructs a swerve motor instance.
 
@@ -23,6 +27,10 @@ class SwerveMotor:
         :param accel_limit (float): Acceleration limit in rev/s².
         :param velocity_limit (float): Velocity limit in rev/s.
         :param watchdog_timeout (float): Timeout before function stops running (if you don't know how this param works, better not touch it).
+        :param maximum_torque (float | None): Per-command torque ceiling in N·m.
+        :param kp_scale (float | None): Per-command Kp gain multiplier.
+        :param kd_scale (float | None): Per-command Kd gain multiplier.
+        :param ilimit_scale (float | None): Per-command integrator limit multiplier.
         """
 
         self.controller = moteus.Controller(id=id, transport=transport)
@@ -39,6 +47,10 @@ class SwerveMotor:
         self.accel_limit = accel_limit
         self.velocity_limit = velocity_limit
         self.watchdog_timeout = watchdog_timeout
+        self.maximum_torque = maximum_torque
+        self.kp_scale = kp_scale
+        self.kd_scale = kd_scale
+        self.ilimit_scale = ilimit_scale
         self._vel_clamped = False
 
     def set_target_position(self, pos: float, vel: float, **kwargs) -> bool:
@@ -74,6 +86,17 @@ class SwerveMotor:
             else:
                 self._vel_clamped = False
 
+            cmd_kwargs = {}
+            if self.maximum_torque is not None:
+                cmd_kwargs["maximum_torque"] = self.maximum_torque
+            if self.kp_scale is not None:
+                cmd_kwargs["kp_scale"] = self.kp_scale
+            if self.kd_scale is not None:
+                cmd_kwargs["kd_scale"] = self.kd_scale
+            if self.ilimit_scale is not None:
+                cmd_kwargs["ilimit_scale"] = self.ilimit_scale
+            cmd_kwargs.update(kwargs)
+
             self.runCmd = self.controller.make_position(
                 position=pos,
                 velocity=vel,
@@ -81,7 +104,7 @@ class SwerveMotor:
                 accel_limit=self.accel_limit,
                 watchdog_timeout=self.watchdog_timeout,
                 query=True,
-                **kwargs
+                **cmd_kwargs
             )
 
             return True
@@ -124,10 +147,17 @@ class SwerveMotor:
         self,
         max_current: float = 2,
         max_power: float = 300,
+        min_voltage: float | None = None,
         max_voltage: float | None = None,
         max_velocity: float | None = 20,
+        default_velocity_limit: float | None = None,
+        default_accel_limit: float | None = None,
+        max_position_slip: float | None = None,
+        max_velocity_slip: float | None = None,
         throttle_temp: float | None = 50,
         fault_temp: float | None = 60,
+        motor_derate_temp: float | None = None,
+        motor_fault_temp: float | None = None,
         continuous_rotation: bool = True,
         save: bool = False,
     ):
@@ -135,14 +165,21 @@ class SwerveMotor:
         Sets limits for maximum controller power at runtime
         
         Parameters:
-            - max_current_A = 2 (float) - Maximum current draw for each motor. Defaults at 2A.
-            - max_power_W = 300 (float) - Maximum power draw for the motor before it faults. Defaults at 300W.
-            - max_voltage = None - Maximum voltage for each controller. Default set to None
-            - max_velocity = 5 - Max velocity for the motor (in revolutions / second). Default set to 20 rev/s.
-            - throttle_temp = 50 - Temperature at which the controller starts throttling current, in degrees Celcius. Default set to 50 degrees Celcius.
-            - fault_temp = 60 - Temperature at which the controller shuts off torque output (TjMax) in degrees Celcius. Default is 60 degrees Celcius.
-            - continuous_rotation = True - Sets the servopos min and max to NaN, default set to True. You should not set this to False for drivetrain motors.
-            - save = False (bool) - Permanently save values onto flash. Should be only set to True when you are actually changing these values, or it will degrade the flash.
+            - max_current = 2 (float) - Maximum current draw for each motor (A).
+            - max_power = 300 (float) - Maximum power draw before fault (W).
+            - min_voltage = None - Under-voltage fault threshold (V).
+            - max_voltage = None - Over-voltage fault threshold (V).
+            - max_velocity = 20 - Max velocity for the motor (rev/s). Also updates self.velocity_limit.
+            - default_velocity_limit = None - Fallback trajectory velocity limit (rev/s).
+            - default_accel_limit = None - Fallback trajectory accel limit (rev/s^2).
+            - max_position_slip = None - Max position error slip in velocity mode (rev).
+            - max_velocity_slip = None - Max velocity slip in velocity mode (rev/s).
+            - throttle_temp = 50 - Board temperature to start throttling current (°C).
+            - fault_temp = 60 - Board temperature to shut off torque output (°C).
+            - motor_derate_temp = None - External motor thermistor derate temp (°C).
+            - motor_fault_temp = None - External motor thermistor fault temp (°C).
+            - continuous_rotation = True - Sets servopos min and max to NaN.
+            - save = False (bool) - Permanently save values onto flash. Keep False unless actually changing saved values.
         """
         # no idea if this will work i just copied and pasted this from online :p
         stream = moteus.Stream(self.controller, verbose=True)
@@ -154,22 +191,44 @@ class SwerveMotor:
             "servo.max_current_A": max_current,
             "servo.max_power_W": max_power,
         }
+        if min_voltage is not None:
+            params["servo.min_voltage"] = min_voltage
+
         if max_voltage is not None:
             params["servo.max_voltage"] = max_voltage
             
         if max_velocity is not None:
             params["servo.max_velocity"] = max_velocity
             self.velocity_limit = float(max_velocity)
+
+        if default_velocity_limit is not None:
+            params["servo.default_velocity_limit"] = default_velocity_limit
+
+        if default_accel_limit is not None:
+            params["servo.default_accel_limit"] = default_accel_limit
+
+        if max_position_slip is not None:
+            params["servo.max_position_slip"] = max_position_slip
+
+        if max_velocity_slip is not None:
+            params["servo.max_velocity_slip"] = max_velocity_slip
             
         if fault_temp is not None:
-
             params["servo.fault_temperature"] = fault_temp
             if throttle_temp is not None:
                 if fault_temp < throttle_temp:
-                    print("Fault temperature is greater than throttle temperature, setting fault temperature to throttle temperature.")
+                    print("Fault temperature is lower than throttle temperature, setting fault temperature to throttle temperature.")
                     fault_temp = throttle_temp
+                    params["servo.fault_temperature"] = fault_temp
             
                 params["servo.temperature_margin"] = fault_temp - throttle_temp
+
+        if motor_derate_temp is not None or motor_fault_temp is not None:
+            params["servo.enable_motor_temperature"] = 1
+            if motor_derate_temp is not None:
+                params["servo.motor_derate_temperature"] = motor_derate_temp
+            if motor_fault_temp is not None:
+                params["servo.motor_fault_temperature"] = motor_fault_temp
                 
         if continuous_rotation:
             params["servopos.position_min"] = math.nan

@@ -26,13 +26,14 @@ def velocityToRevolutions(state: SwerveModuleState):
     rotationalSpeed = state.speed / (math.pi * Constants.WHEEL_DIAMETER)
     return rotationalSpeed * Constants.DRIVE_MOTOR_GEAR_RATIO
   
-def getPolarFromControllerCartesian(x: float, y: float) -> tuple:
+def getPolarFromControllerCartesian(x: float, y: float, deadband: float | None = None) -> tuple:
     """
     Utility function for returning cartesian coordinates in polar form
     
     Parameters:
         x (float) - X coordinate on the cartesian plane
         y (float) - Y coordinate on the cartesian plane
+        deadband (float | None) - Deadband radius; defaults to Constants.ROTATION_DEADBAND
     
     Returns:
         [radius, radian] (tuple) - Corresponds to polar measurements
@@ -48,7 +49,8 @@ def getPolarFromControllerCartesian(x: float, y: float) -> tuple:
         # Comes from r = arctan(y/x)
         radian = math.atan2(-x, y)
         
-        if radius < Constants.CONTROLLER_DEADBAND:
+        threshold = Constants.ROTATION_DEADBAND if deadband is None else deadband
+        if radius < threshold:
             radius = 0.0
             radian = 0.0
             
