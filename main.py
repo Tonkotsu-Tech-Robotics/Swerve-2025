@@ -63,11 +63,12 @@ async def main():
         )
 
         front_left = SwerveModule(
-            drive=SwerveMotor(11, transport, **drive_motor_kwargs),
-            steer=SwerveMotor(12, transport, **steer_motor_kwargs),
+            drive=SwerveMotor(15, transport, **drive_motor_kwargs),
+            steer=SwerveMotor(16, transport, **steer_motor_kwargs),
             config=ModuleConfig(
                 name="FL",
-                steer_offset_rev=0.312729,
+                steer_offset_rev=0.378342,
+                drive_inverted=False,
                 steer_inverted=False,
             )
         )
@@ -78,18 +79,19 @@ async def main():
             config=ModuleConfig(
                 name="FR",
                 steer_offset_rev=0.134552,
-                steer_inverted=False
+                drive_inverted=False,
+                steer_inverted=False,
             )
         )
 
         back_right = SwerveModule(
-            drive=SwerveMotor(15, transport, **drive_motor_kwargs),
-            steer=SwerveMotor(16, transport, **steer_motor_kwargs),
+            drive=SwerveMotor(11, transport, **drive_motor_kwargs),
+            steer=SwerveMotor(12, transport, **steer_motor_kwargs),
             config=ModuleConfig(
                 name="BR",
-                steer_offset_rev=0.378342,
+                steer_offset_rev=0.312729,
+                drive_inverted=False,
                 steer_inverted=False,
-                drive_inverted=False
             )
         )
 
@@ -99,7 +101,8 @@ async def main():
             config=ModuleConfig(
                 name="BL",
                 steer_offset_rev=0.348053,
-                steer_inverted=False
+                drive_inverted=False,
+                steer_inverted=False,
             )
         )
 
