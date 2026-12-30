@@ -2,12 +2,12 @@ import pygame
 from enum import Enum
 
 class XboxMapping:
-    # Common Xbox/Logitech mappings (may vary by controller)
+    # Xbox Series X Controller mapping (verified on Raspberry Pi)
     LEFT_X = 0
     LEFT_Y = 1
-    RIGHT_X = 3
-    RIGHT_Y = 4
-    LEFT_TRIGGER = 2
+    RIGHT_X = 2
+    RIGHT_Y = 3
+    LEFT_TRIGGER = 4
     RIGHT_TRIGGER = 5
 
     BUTTON_A = 0

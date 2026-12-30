@@ -30,7 +30,7 @@ async def main():
     try:
         transport = moteus_pi3hat.Pi3HatRouter(
             mounting_deg={
-                'roll': 0,
+                'roll': 180,
                 'pitch': 0,
                 'yaw': 0
             },
@@ -184,6 +184,14 @@ async def main():
         await sw_drive.update()
         last_steer_pos = [module.steer.position for module in sw_drive.modules]
         prev_zero_pressed = False
+
+        # Discard stale initial attitude frames before pi3hat applies mounting_deg
+        print("Warming up IMU...")
+        for _ in range(10):
+            attitude = await transport.attitude()
+            if attitude is not None:
+                yaw_offset = attitude.euler_rad.yaw
+            await asyncio.sleep(0.05)
 
         print("Entering control loop (press Y to zero steer offsets, Start to zero heading)...")
         while True:
