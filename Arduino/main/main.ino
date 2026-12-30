@@ -1,0 +1,79 @@
+#include <Servo.h>
+#include <Adafruit_NeoPixel.h>
+
+// Create servos from the servo lib
+Servo armServo;
+Servo wristServo;
+
+const int ARM_SERVO_ID = 13;
+const int WRIST_SERVO_ID = 12;
+
+const int LED_ID = 11;
+const int NUM_LEDS = 20;
+
+const int ARM_SERVO_MIN = 500;
+const int ARM_SERVO_MAX = 2500;
+
+const int WRIST_SERVO_MIN = 500;
+const int WRIST_SERVO_MAX = 2500;
+
+Adafruit_NeoPixel strip(NUM_LEDS, LED_ID, NEO_GRB + NEO_KHZ800);
+
+void setup() {
+    Serial.begin(115200);
+
+    armServo.attach(ARM_SERVO_ID, 500, 2500);
+    wristServo.attach(WRIST_SERVO_ID, 500, 2500);
+
+    armServo.writeMicroseconds(1500);
+    wristServo.writeMicroseconds(1500);
+
+    // set initial pinouts output to OUTPUT
+    pinMode(LED_ID, OUTPUT);
+
+    strip.begin();
+    // Set power draw low initially
+    strip.setBrightness(50);
+    strip.show();
+}
+
+void loop() {
+    if (Serial.available() > 0) {
+        String message = Serial.readStringUntil('\n');
+        message.trim();
+
+        int separator = message.indexOf(':');
+        if (separator == -1) {
+            Serial.println("ERR: Use format CMD:VALUE");
+            return;
+        }
+
+        String cmd = message.substring(0, separator);
+        int value = message.substring(separator + 1).toInt();
+
+        // selector between different 
+        if (cmd == "ARM") {
+            if (value >= ARM_SERVO_MIN && value <= ARM_SERVO_MAX) {
+                armServo.writeMicroseconds(value);
+                Serial.print("ACK: ARM ");
+                Serial.println(value);
+            } else {
+                Serial.println("ERR: ARM out of range");
+            }
+        } else if (cmd == "WRIST") {
+            if (value >= WRIST_SERVO_MIN && value <= WRIST_SERVO_MAX) {
+                wristServo.writeMicroseconds(value);
+                Serial.print("ACK: WRIST ");
+                Serial.println(value);
+            } else {
+                Serial.println("ERR: WRIST out of range");
+            }
+        } else if (cmd == "LED") {
+            digitalWrite(LED_ID, value > 0 ? HIGH : LOW);
+            Serial.print("ACK: LED ");
+            Serial.println(value > 0 ? "ON" : "OFF");
+        } else {
+            Serial.println("ERR: Unknown command");
+        }
+    }
+}
