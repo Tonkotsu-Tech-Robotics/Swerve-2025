@@ -25,6 +25,7 @@ def _slew_limit(current: float, target: float, max_rate: float | None, dt: float
 
 async def main():
     sw_drive: SwerveDrive | None = None
+    arduino: ArduinoController | None = None
     yaw_offset = None
     
     try:
@@ -200,9 +201,14 @@ async def main():
             await asyncio.sleep(0.05)
 
         last_telem_time = 0.0
-        
-        arduino = ArduinoController("/dev/ttyACM0")
-        arduino.set_led(0, 255, 0)  # optional status color
+
+        try:
+            arduino = ArduinoController("/dev/ttyACM0")
+            arduino.set_led(0, 255, 0)  # optional status color
+            print("Arduino connected on /dev/ttyACM0")
+        except Exception as e:
+            print(f"Arduino unavailable ({e}); continuing without Arduino.")
+            arduino = None
 
         print("Entering control loop (press Y to zero steer offsets, Start to zero heading)...")
         while True:
@@ -236,6 +242,21 @@ async def main():
                         last_steer_pos[i] = module.steer.position
                         print(f"  {module.config.name}: steer_offset_rev={module.config.steer_offset_rev:.6f}")
             prev_zero_pressed = zero_pressed
+
+            # -- D-pad -> Arduino arm / wrist --
+            if arduino is not None:
+                arm_dir = (
+                    1 if controller.get_dpad_direction(XboxMapping.DPAD_UP)
+                    else -1 if controller.get_dpad_direction(XboxMapping.DPAD_DOWN)
+                    else 0
+                )
+                wrist_dir = (
+                    1 if controller.get_dpad_direction(XboxMapping.DPAD_RIGHT)
+                    else -1 if controller.get_dpad_direction(XboxMapping.DPAD_LEFT)
+                    else 0
+                )
+                arduino.set_arm(arm_dir)
+                arduino.set_wrist(wrist_dir)
 
             # -- Time delta since last command execution --
             elapsed_time = time.monotonic()
@@ -349,6 +370,8 @@ async def main():
     except Exception as e:
         print(f"Error: {e}")
     finally:
+        if arduino is not None:
+            arduino.close()
         if sw_drive is not None:
             for motor in sw_drive.motors_list.values():
                 motor.stop()
