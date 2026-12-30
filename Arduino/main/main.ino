@@ -49,7 +49,7 @@ void setAllLeds(int r, int g, int b) {
     strip.show();
 }
 
-void loop() {
+void handleSerial() {
     if (Serial.available() > 0) {
         String message = Serial.readStringUntil('\n');
         message.trim();
@@ -65,25 +65,14 @@ void loop() {
 
         // selector between different 
         if (cmd == "ARM") {
-            int value = payload.toInt();
-            if (value >= ARM_SERVO_MIN && value <= ARM_SERVO_MAX) {
-                armServo.writeMicroseconds(value);
-                Serial.print("ACK: ARM ");
-                Serial.println(value);
-            } else {
-                Serial.println("ERR: ARM out of range");
-            }
+            armDirection = constrain(payload.toInt(), -1, 1);
+            Serial.print("ACK: ARM DIRECTION ");
+            Serial.println(armDirection);
         } else if (cmd == "WRIST") {
-            int value = payload.toInt();
-            if (value >= WRIST_SERVO_MIN && value <= WRIST_SERVO_MAX) {
-                wristServo.writeMicroseconds(value);
-                Serial.print("ACK: WRIST ");
-                Serial.println(value);
-            } else {
-                Serial.println("ERR: WRIST out of range");
-            }
+            wristDirection = constrain(payload.toInt(), -1, 1);
+            Serial.print("ACK: WRIST DIRECTION ");
+            Serial.println(wristDirection);
         } else if (cmd == "LED") {
-
             // Format: LED:R,G,B
             int comma = payload.indexOf(',');
             int comma_2 = payload.indexOf(',', comma + 1);
@@ -104,4 +93,25 @@ void loop() {
             Serial.println("ERR: Unknown command");
         }
     }
+}
+
+void updateServos() {
+    unsigned long currentTime = millis();
+    if (currentTime - lastMoveTime < MOVE_INTERVAL_MILLISECONDS) return;
+    lastMoveTime = currentTime;
+
+    if (armDirection != 0) {
+        armMicrosecond = constrain(armMicrosecond + (armDirection * STEP_MICROSECONDS), ARM_SERVO_MIN, ARM_SERVO_MAX);
+        armServo.writeMicroseconds(armMicrosecond);
+    }
+
+    if (wristDirection != 0) {
+        wristMicrosecond = constrain(wristMicrosecond + (wristDirection * STEP_MICROSECONDS), WRIST_SERVO_MIN, WRIST_SERVO_MAX);
+        wristServo.writeMicroseconds(wristMicrosecond);
+    }
+}
+
+void loop() {
+    handleSerial()
+    updateServos()
 }
