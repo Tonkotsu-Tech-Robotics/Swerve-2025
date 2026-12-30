@@ -39,6 +39,7 @@ class SwerveMotor:
         self.accel_limit = accel_limit
         self.velocity_limit = velocity_limit
         self.watchdog_timeout = watchdog_timeout
+        self._vel_clamped = False
 
     def set_target_position(self, pos: float, vel: float, **kwargs) -> bool:
         """
@@ -63,10 +64,15 @@ class SwerveMotor:
                 return False
 
             if abs(vel) > self.velocity_limit:
-                print("Velocity is set higher than the velocity limit. Either change the velocity limit (not recommended) or reduce the current set velocity.")
-                if not self.stop():
-                    print("Failed to stop")
-                return False
+                if abs(vel) > self.velocity_limit + 1e-6 and not self._vel_clamped:
+                    print(
+                        f"Motor {self.id}: target velocity {vel:.2f} rev/s exceeds limit "
+                        f"{self.velocity_limit:.2f} rev/s; clamping."
+                    )
+                    self._vel_clamped = True
+                vel = math.copysign(self.velocity_limit, vel)
+            else:
+                self._vel_clamped = False
 
             self.runCmd = self.controller.make_position(
                 position=pos,
@@ -153,6 +159,7 @@ class SwerveMotor:
             
         if max_velocity is not None:
             params["servo.max_velocity"] = max_velocity
+            self.velocity_limit = float(max_velocity)
             
         if fault_temp is not None:
 
@@ -178,8 +185,6 @@ class SwerveMotor:
         for key in params:
             reply = await stream.command(f"conf get {key}".encode("utf8"), allow_any_response=True)
             print(f"    {key} = {reply.decode('utf8').strip()}")
-        if save:
-            await stream.command(b"conf write")
 
     @property
     def position(self):

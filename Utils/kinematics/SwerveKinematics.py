@@ -7,7 +7,7 @@ import math
 
 # Pure software calculations, there should be no hardware related calls in here
 class SwerveKinematics:
-  def __init__(self):
+  def __init__(self, max_speed: float | None = None):
       self.kinematics = SwerveDrive4Kinematics(
           Constants.FRONT_LEFT,
           Constants.FRONT_RIGHT,
@@ -15,7 +15,7 @@ class SwerveKinematics:
           Constants.BACK_LEFT
       )
 
-      self.maxSpeed = Constants.MAX_SPEED
+      self.maxSpeed = Constants.MAX_SPEED if max_speed is None else max_speed
       
   def swerveModuleStates(
     self,

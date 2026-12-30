@@ -101,7 +101,17 @@ async def main():
         controller = Controller()
         
         print("Starting kinematics")
-        kinematics = SwerveKinematics()
+        drive_vel_limit = min(module.drive.velocity_limit for _, module in active_entries)
+        max_drive_speed = (drive_vel_limit / Constants.DRIVE_MOTOR_GEAR_RATIO) * (math.pi * Constants.WHEEL_DIAMETER)
+        effective_max_speed = min(Constants.MAX_SPEED, max_drive_speed)
+        if Constants.MAX_SPEED > max_drive_speed:
+            required_rev_s = (Constants.MAX_SPEED / (math.pi * Constants.WHEEL_DIAMETER)) * Constants.DRIVE_MOTOR_GEAR_RATIO
+            print(
+                f"Note: Capping max speed from {Constants.MAX_SPEED:.2f} m/s to {effective_max_speed:.3f} m/s "
+                f"to match drive velocity limit ({drive_vel_limit:.2f} rev/s). "
+                f"For {Constants.MAX_SPEED:.2f} m/s, max_velocity needs to be >= {required_rev_s:.2f} rev/s."
+            )
+        kinematics = SwerveKinematics(max_speed=effective_max_speed)
         
         print("Starting time monotonic")
         prev_time = time.monotonic()
@@ -135,7 +145,9 @@ async def main():
                 if controller.get_button(XboxMapping.BUTTON_START):
                     yaw_offset = raw_yaw
 
-                heading_radians = raw_yaw - yaw_offset
+                # pi3hat uses NED (+Z down, CW positive); WPILib expects NWU (+Z up, CCW positive)
+                delta_yaw = -(raw_yaw - yaw_offset)
+                heading_radians = math.atan2(math.sin(delta_yaw), math.cos(delta_yaw))
             else:
                 heading_radians = 0.0
             
@@ -154,8 +166,8 @@ async def main():
             left_x = controller.get_axis(XboxMapping.LEFT_X)
             left_y = -controller.get_axis(XboxMapping.LEFT_Y)
             
-            velocity_x = (left_y if abs(left_y) > Constants.CONTROLLER_DEADBAND else 0.0) * Constants.MAX_SPEED
-            velocity_y = (-left_x if abs(left_x) > Constants.CONTROLLER_DEADBAND else 0.0) * Constants.MAX_SPEED
+            velocity_x = (left_y if abs(left_y) > Constants.CONTROLLER_DEADBAND else 0.0) * effective_max_speed
+            velocity_y = (-left_x if abs(left_x) > Constants.CONTROLLER_DEADBAND else 0.0) * effective_max_speed
             
             radius, radian = Conversions.getPolarFromControllerCartesian(
                 controller.get_axis(XboxMapping.RIGHT_X),
@@ -167,6 +179,7 @@ async def main():
                 
                 clamped_angular_vel = max(-Constants.MAX_ANGULAR_SPEED, min(angular_velocity, Constants.MAX_ANGULAR_SPEED))
             else:
+                heading_pid.reset()
                 clamped_angular_vel = 0.0
             
             # Fill only active modules in their [FL, FR, BR, BL] kinematics slots
