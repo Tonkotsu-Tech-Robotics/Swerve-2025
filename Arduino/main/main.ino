@@ -37,6 +37,18 @@ void setup() {
     strip.show();
 }
 
+void setAllLeds(int r, int g, int b) {
+    r = constrain(r, 0, 255);
+    g = constrain(g, 0, 255);
+    b = constrain(b, 0, 255);
+
+    uint32_t color = strip.Color(r, g, b);
+    for (int i = 0; i < NUM_LEDS; i++) {
+        strip.setPixelColor(i, color);
+    }
+    strip.show();
+}
+
 void loop() {
     if (Serial.available() > 0) {
         String message = Serial.readStringUntil('\n');
