@@ -21,6 +21,17 @@ class XboxMapping:
     BUTTON_LEFT_STICK = 8
     BUTTON_RIGHT_STICK = 9
 
+    DPAD_HAT = 0
+    DPAD_NEUTRAL = (0, 0)
+    DPAD_UP = (0, 1)
+    DPAD_DOWN = (0, -1)
+    DPAD_LEFT = (-1, 0)
+    DPAD_RIGHT = (1, 0)
+    DPAD_UP_LEFT = (-1, 1)
+    DPAD_UP_RIGHT = (1, 1)
+    DPAD_DOWN_LEFT = (-1, -1)
+    DPAD_DOWN_RIGHT = (1, -1)
+
 class Controller:
     """
     Controller abstraction for gamepad/joystick using pygame.
@@ -71,3 +82,22 @@ class Controller:
             pygame.event.pump()
             return self.joystick.get_button(button)
         return False
+
+    def get_hat(self, hat=XboxMapping.DPAD_HAT) -> tuple[int, int]:
+        """Get the (x, y) state of the specified hat (D-pad). x: -1 left/+1 right, y: -1 down/+1 up."""
+        if self.joystick and self.joystick.get_numhats() > hat:
+            pygame.event.pump()
+            return self.joystick.get_hat(hat)
+        return XboxMapping.DPAD_NEUTRAL
+
+    def get_dpad(self) -> tuple[int, int]:
+        """Get the current D-pad (x, y) tuple."""
+        return self.get_hat(XboxMapping.DPAD_HAT)
+
+    def get_dpad_direction(self, direction: tuple[int, int]) -> bool:
+        """Check whether a D-pad direction is pressed (works with diagonals too)."""
+        hx, hy = self.get_dpad()
+        dx, dy = direction
+        if dx == 0 and dy == 0:
+            return hx == 0 and hy == 0
+        return (dx == 0 or hx == dx) and (dy == 0 or hy == dy)
