@@ -69,7 +69,7 @@ async def main():
                 name="FL",
                 steer_offset_rev=0.312729,
                 drive_inverted=False,
-                steer_inverted=False,
+                steer_inverted=True,
             )
         )
 
@@ -80,7 +80,7 @@ async def main():
                 name="FR",
                 steer_offset_rev=0.134552,
                 drive_inverted=False,
-                steer_inverted=False,
+                steer_inverted=True,
             )
         )
 
@@ -91,7 +91,7 @@ async def main():
                 name="BR",
                 steer_offset_rev=0.378342,
                 drive_inverted=False,
-                steer_inverted=False,
+                steer_inverted=True,
             )
         )
 
@@ -102,7 +102,7 @@ async def main():
                 name="BL",
                 steer_offset_rev=0.348053,
                 drive_inverted=False,
-                steer_inverted=False,
+                steer_inverted=True,
             )
         )
 
