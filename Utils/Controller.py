@@ -20,6 +20,7 @@ class XboxMapping:
     BUTTON_START = 7
     BUTTON_LEFT_STICK = 8
     BUTTON_RIGHT_STICK = 9
+    BUTTON_SHARE = 15  # Share / Upload button on Xbox Series X (verify on Pi)
 
     DPAD_HAT = 0
     BUTTON_DPAD_UP = 11

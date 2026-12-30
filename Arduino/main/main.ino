@@ -1,5 +1,5 @@
 #include <Servo.h>
-// #include <Adafruit_NeoPixel.h>
+#include <Adafruit_NeoPixel.h>
 
 // Create servos from the servo lib
 Servo armServo;
@@ -8,14 +8,17 @@ Servo wristServo;
 const int ARM_SERVO_ID = 10;
 const int WRIST_SERVO_ID = 12;
 
-// const int LED_ID = 11;
-// const int NUM_LEDS = 20;
+const int LED_ID = 11;
+const int NUM_LEDS = 20;
 
-const int ARM_SERVO_MIN = 500;
-const int ARM_SERVO_MAX = 2500;
+const int HARD_SERVO_MIN = 500;
+const int HARD_SERVO_MAX = 2500;
 
-const int WRIST_SERVO_MIN = 1500;
-const int WRIST_SERVO_MAX = 2500;
+int armServoMin = 500;
+int armServoMax = 2000;
+
+int wristServoMin = 500;
+int wristServoMax = 1500;
 
 const unsigned long MOVE_INTERVAL_MILLISECONDS = 20;
 const int STEP_MICROSECONDS = 10;
@@ -38,14 +41,14 @@ unsigned long lastMoveTime = 0;
 unsigned long lastStatusTime = 0;
 const unsigned long STATUS_INTERVAL_MS = 1000;
 
-// Adafruit_NeoPixel strip(NUM_LEDS, LED_ID, NEO_GRB + NEO_KHZ800);
+Adafruit_NeoPixel strip(NUM_LEDS, LED_ID, NEO_GRB + NEO_KHZ800);
 
 void setup() {
     Serial.begin(115200);
     Serial.println("BOOT");
 
-    armServo.attach(ARM_SERVO_ID, ARM_SERVO_MIN, ARM_SERVO_MAX);
-    wristServo.attach(WRIST_SERVO_ID, WRIST_SERVO_MIN, WRIST_SERVO_MAX);
+    armServo.attach(ARM_SERVO_ID, HARD_SERVO_MIN, HARD_SERVO_MAX);
+    wristServo.attach(WRIST_SERVO_ID, HARD_SERVO_MIN, HARD_SERVO_MAX);
 
     armServo.writeMicroseconds(armMicrosecond);
     wristServo.writeMicroseconds(wristMicrosecond);
@@ -53,23 +56,23 @@ void setup() {
     // set initial pinouts output to OUTPUT
     // pinMode(LED_ID, OUTPUT);
 
-    // strip.begin();
-    // strip.setBrightness(150);
-    // setAllLeds(0, 0, 255);
+    strip.begin();
+    strip.setBrightness(150);
+    setAllLeds(0, 180, 255); // solid light blue
     Serial.println("READY");
 }
 
-// void setAllLeds(int r, int g, int b) {
-//     r = constrain(r, 0, 255);
-//     g = constrain(g, 0, 255);
-//     b = constrain(b, 0, 255);
-//
-//     uint32_t color = strip.Color(r, g, b);
-//     for (int i = 0; i < NUM_LEDS; i++) {
-//         strip.setPixelColor(i, color);
-//     }
-//     strip.show();
-// }
+void setAllLeds(int r, int g, int b) {
+    r = constrain(r, 0, 255);
+    g = constrain(g, 0, 255);
+    b = constrain(b, 0, 255);
+
+    uint32_t color = strip.Color(r, g, b);
+    for (int i = 0; i < NUM_LEDS; i++) {
+        strip.setPixelColor(i, color);
+    }
+    strip.show();
+}
 
 void handleSerial() {
     if (Serial.available() > 0) {
@@ -96,11 +99,72 @@ void handleSerial() {
             wristDirection = constrain(payload.toInt(), -1, 1);
             Serial.print("ACK: WRIST DIRECTION ");
             Serial.println(wristDirection);
+        } else if (cmd == "ARM_LIMITS") {
+            // Format: ARM_LIMITS:MIN,MAX
+            int comma = payload.indexOf(',');
+            if (comma != -1) {
+                int newMin = constrain(payload.substring(0, comma).toInt(), HARD_SERVO_MIN, HARD_SERVO_MAX);
+                int newMax = constrain(payload.substring(comma + 1).toInt(), HARD_SERVO_MIN, HARD_SERVO_MAX);
+                if (newMin < newMax) {
+                    armServoMin = newMin;
+                    armServoMax = newMax;
+                    int clamped = constrain(armMicrosecond, armServoMin, armServoMax);
+                    if (clamped != armMicrosecond) {
+                        armMicrosecond = clamped;
+                        armServo.writeMicroseconds(armMicrosecond);
+                    }
+                    Serial.print("ACK: ARM_LIMITS ");
+                    Serial.print(armServoMin);
+                    Serial.print(",");
+                    Serial.println(armServoMax);
+                } else {
+                    Serial.println("ERR: ARM_LIMITS requires MIN < MAX");
+                }
+            } else {
+                Serial.println("ERR: Use format ARM_LIMITS:MIN,MAX");
+            }
+        } else if (cmd == "WRIST_LIMITS") {
+            // Format: WRIST_LIMITS:MIN,MAX
+            int comma = payload.indexOf(',');
+            if (comma != -1) {
+                int newMin = constrain(payload.substring(0, comma).toInt(), HARD_SERVO_MIN, HARD_SERVO_MAX);
+                int newMax = constrain(payload.substring(comma + 1).toInt(), HARD_SERVO_MIN, HARD_SERVO_MAX);
+                if (newMin < newMax) {
+                    wristServoMin = newMin;
+                    wristServoMax = newMax;
+                    int clamped = constrain(wristMicrosecond, wristServoMin, wristServoMax);
+                    if (clamped != wristMicrosecond) {
+                        wristMicrosecond = clamped;
+                        wristServo.writeMicroseconds(wristMicrosecond);
+                    }
+                    Serial.print("ACK: WRIST_LIMITS ");
+                    Serial.print(wristServoMin);
+                    Serial.print(",");
+                    Serial.println(wristServoMax);
+                } else {
+                    Serial.println("ERR: WRIST_LIMITS requires MIN < MAX");
+                }
+            } else {
+                Serial.println("ERR: Use format WRIST_LIMITS:MIN,MAX");
+            }
         } else if (cmd == "LED") {
-            // LED disabled for testing
-            Serial.println("ACK: LED (disabled)");
+            // Format: LED:R,G,B
+            int comma = payload.indexOf(',');
+            int comma_2 = payload.indexOf(',', comma + 1);
+
+            if (comma != -1 && comma_2 != -1) {
+                int r = payload.substring(0, comma).toInt();
+                int g = payload.substring(comma + 1, comma_2).toInt();
+                int b = payload.substring(comma_2 + 1).toInt();
+
+                setAllLeds(r, g, b);
+                Serial.print("ACK: LED ");
+                Serial.println(payload);
+            } else {
+                Serial.println("ERR: Use format LED:R,G,B");
+            }
         } else if (cmd == "PULSE") {
-            // LED disabled for testing
+            // Pulsing disabled to avoid Servo interrupt jitter
             Serial.println("ACK: PULSE (disabled)");
         } else {
             Serial.println("ERR: Unknown command");
@@ -114,12 +178,12 @@ void updateServos() {
     lastMoveTime = currentTime;
 
     if (armDirection != 0) {
-        armMicrosecond = constrain(armMicrosecond + (armDirection * STEP_MICROSECONDS), ARM_SERVO_MIN, ARM_SERVO_MAX);
+        armMicrosecond = constrain(armMicrosecond + (armDirection * STEP_MICROSECONDS), armServoMin, armServoMax);
         armServo.writeMicroseconds(armMicrosecond);
     }
 
     if (wristDirection != 0) {
-        wristMicrosecond = constrain(wristMicrosecond + (wristDirection * STEP_MICROSECONDS), WRIST_SERVO_MIN, WRIST_SERVO_MAX);
+        wristMicrosecond = constrain(wristMicrosecond + (wristDirection * STEP_MICROSECONDS), wristServoMin, wristServoMax);
         wristServo.writeMicroseconds(wristMicrosecond);
     }
 }
@@ -148,10 +212,19 @@ void printStatus() {
     Serial.print(armDirection);
     Serial.print("/");
     Serial.print(armMicrosecond);
-    Serial.print(" wrist=");
+    Serial.print("[");
+    Serial.print(armServoMin);
+    Serial.print("..");
+    Serial.print(armServoMax);
+    Serial.print("] wrist=");
     Serial.print(wristDirection);
     Serial.print("/");
-    Serial.println(wristMicrosecond);
+    Serial.print(wristMicrosecond);
+    Serial.print("[");
+    Serial.print(wristServoMin);
+    Serial.print("..");
+    Serial.print(wristServoMax);
+    Serial.println("]");
 }
 
 void loop() {

@@ -73,3 +73,9 @@ MAX_DT_S = 0.1             # Clamp max dt passed to discretize / slew limiter (s
 # === Debug ===
 DEBUG_TELEMETRY = False            # Set False to disable periodic telemetry prints
 DEBUG_TELEMETRY_INTERVAL_S = 0.5  # Seconds between telemetry snapshots
+
+# === Arduino Servo Limits (microseconds, clamped to [500, 2500] on Arduino) ===
+ARM_SERVO_MIN_US = 500
+ARM_SERVO_MAX_US = 2000
+WRIST_SERVO_MIN_US = 500
+WRIST_SERVO_MAX_US = 1500

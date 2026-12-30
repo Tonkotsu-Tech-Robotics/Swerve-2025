@@ -36,6 +36,20 @@ class ArduinoController:
             self.send(f"WRIST:{direction}")
             self._last_wrist = direction
 
+    def set_arm_limits(self, min_us: int, max_us: int):
+        min_us = max(500, min(2500, int(min_us)))
+        max_us = max(500, min(2500, int(max_us)))
+        if min_us >= max_us:
+            raise ValueError(f"Arm min_us ({min_us}) must be less than max_us ({max_us})")
+        self.send(f"ARM_LIMITS:{min_us},{max_us}")
+
+    def set_wrist_limits(self, min_us: int, max_us: int):
+        min_us = max(500, min(2500, int(min_us)))
+        max_us = max(500, min(2500, int(max_us)))
+        if min_us >= max_us:
+            raise ValueError(f"Wrist min_us ({min_us}) must be less than max_us ({max_us})")
+        self.send(f"WRIST_LIMITS:{min_us},{max_us}")
+
     def set_led(self, r: int, g: int, b: int):
         rgb = (max(0, min(255, r)), max(0, min(255, g)), max(0, min(255, b)))
         if rgb != self._last_led:

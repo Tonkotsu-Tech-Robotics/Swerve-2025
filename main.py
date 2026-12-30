@@ -205,7 +205,9 @@ async def main():
 
         try:
             arduino = ArduinoController("/dev/ttyACM0")
-            arduino.set_led_pulse(255, 100, 0)  # long pulsing orange
+            arduino.set_arm_limits(Constants.ARM_SERVO_MIN_US, Constants.ARM_SERVO_MAX_US)
+            arduino.set_wrist_limits(Constants.WRIST_SERVO_MIN_US, Constants.WRIST_SERVO_MAX_US)
+            arduino.set_led(0, 180, 255)  # solid light blue
             print("Arduino connected on /dev/ttyACM0")
         except Exception as e:
             print(f"Arduino unavailable ({e}); continuing without Arduino.")

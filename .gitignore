@@ -25,3 +25,5 @@ __pycache__
 # Any log files
 *.log
 .log
+
+autostart.sh
