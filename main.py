@@ -63,8 +63,8 @@ async def main():
         )
 
         front_left = SwerveModule(
-            drive=SwerveMotor(12, transport, **drive_motor_kwargs),
-            steer=SwerveMotor(11, transport, **steer_motor_kwargs),
+            drive=SwerveMotor(11, transport, **drive_motor_kwargs),
+            steer=SwerveMotor(12, transport, **steer_motor_kwargs),
             config=ModuleConfig(
                 name="FL",
                 steer_offset_rev=0.312729,
@@ -106,7 +106,7 @@ async def main():
         all_modules = [front_left, front_right, back_right, back_left]
         active_entries = await detect_active_modules(all_modules, transport)
         if not active_entries:
-            print("No complete swerve modules detected. Exiting.")
+            print("No active swerve motors detected. Exiting.")
             return
 
         sw_drive = SwerveDrive(
@@ -116,46 +116,49 @@ async def main():
         
         print("Configuring current and power limits...")
         for module in sw_drive.modules:
-            print(f"  Configuring {module.config.name} drive motor {module.drive.id}...")
-            await module.drive.configure_limits(
-                max_current=Constants.DRIVE_MAX_CURRENT_A,
-                max_power=Constants.DRIVE_MAX_POWER_W,
-                min_voltage=Constants.MOTOR_MIN_VOLTAGE_V,
-                max_voltage=Constants.MOTOR_MAX_VOLTAGE_V,
-                max_velocity=Constants.DRIVE_MAX_VELOCITY_REV_S,
-                default_velocity_limit=Constants.DRIVE_DEFAULT_VELOCITY_LIMIT,
-                default_accel_limit=Constants.DRIVE_DEFAULT_ACCEL_LIMIT,
-                max_position_slip=Constants.DRIVE_MAX_POSITION_SLIP,
-                max_velocity_slip=Constants.DRIVE_MAX_VELOCITY_SLIP,
-                throttle_temp=Constants.MOTOR_THROTTLE_TEMP_C,
-                fault_temp=Constants.MOTOR_FAULT_TEMP_C,
-                motor_derate_temp=Constants.MOTOR_DERATE_TEMP_C,
-                motor_fault_temp=Constants.MOTOR_WINDING_FAULT_TEMP_C,
-                continuous_rotation=Constants.MOTOR_CONTINUOUS_ROTATION,
-                save=Constants.SAVE_MOTOR_LIMITS_TO_FLASH,
-            )
-            print(f"  Configuring {module.config.name} steer motor {module.steer.id}...")
-            await module.steer.configure_limits(
-                max_current=Constants.STEER_MAX_CURRENT_A,
-                max_power=Constants.STEER_MAX_POWER_W,
-                min_voltage=Constants.MOTOR_MIN_VOLTAGE_V,
-                max_voltage=Constants.MOTOR_MAX_VOLTAGE_V,
-                max_velocity=Constants.STEER_MAX_VELOCITY_REV_S,
-                default_velocity_limit=Constants.STEER_DEFAULT_VELOCITY_LIMIT,
-                default_accel_limit=Constants.STEER_DEFAULT_ACCEL_LIMIT,
-                throttle_temp=Constants.MOTOR_THROTTLE_TEMP_C,
-                fault_temp=Constants.MOTOR_FAULT_TEMP_C,
-                motor_derate_temp=Constants.MOTOR_DERATE_TEMP_C,
-                motor_fault_temp=Constants.MOTOR_WINDING_FAULT_TEMP_C,
-                continuous_rotation=Constants.MOTOR_CONTINUOUS_ROTATION,
-                save=Constants.SAVE_MOTOR_LIMITS_TO_FLASH,
-            )
+            if module.drive_enabled:
+                print(f"  Configuring {module.config.name} drive motor {module.drive.id}...")
+                await module.drive.configure_limits(
+                    max_current=Constants.DRIVE_MAX_CURRENT_A,
+                    max_power=Constants.DRIVE_MAX_POWER_W,
+                    min_voltage=Constants.MOTOR_MIN_VOLTAGE_V,
+                    max_voltage=Constants.MOTOR_MAX_VOLTAGE_V,
+                    max_velocity=Constants.DRIVE_MAX_VELOCITY_REV_S,
+                    default_velocity_limit=Constants.DRIVE_DEFAULT_VELOCITY_LIMIT,
+                    default_accel_limit=Constants.DRIVE_DEFAULT_ACCEL_LIMIT,
+                    max_position_slip=Constants.DRIVE_MAX_POSITION_SLIP,
+                    max_velocity_slip=Constants.DRIVE_MAX_VELOCITY_SLIP,
+                    throttle_temp=Constants.MOTOR_THROTTLE_TEMP_C,
+                    fault_temp=Constants.MOTOR_FAULT_TEMP_C,
+                    motor_derate_temp=Constants.MOTOR_DERATE_TEMP_C,
+                    motor_fault_temp=Constants.MOTOR_WINDING_FAULT_TEMP_C,
+                    continuous_rotation=Constants.MOTOR_CONTINUOUS_ROTATION,
+                    save=Constants.SAVE_MOTOR_LIMITS_TO_FLASH,
+                )
+            if module.steer_enabled:
+                print(f"  Configuring {module.config.name} steer motor {module.steer.id}...")
+                await module.steer.configure_limits(
+                    max_current=Constants.STEER_MAX_CURRENT_A,
+                    max_power=Constants.STEER_MAX_POWER_W,
+                    min_voltage=Constants.MOTOR_MIN_VOLTAGE_V,
+                    max_voltage=Constants.MOTOR_MAX_VOLTAGE_V,
+                    max_velocity=Constants.STEER_MAX_VELOCITY_REV_S,
+                    default_velocity_limit=Constants.STEER_DEFAULT_VELOCITY_LIMIT,
+                    default_accel_limit=Constants.STEER_DEFAULT_ACCEL_LIMIT,
+                    throttle_temp=Constants.MOTOR_THROTTLE_TEMP_C,
+                    fault_temp=Constants.MOTOR_FAULT_TEMP_C,
+                    motor_derate_temp=Constants.MOTOR_DERATE_TEMP_C,
+                    motor_fault_temp=Constants.MOTOR_WINDING_FAULT_TEMP_C,
+                    continuous_rotation=Constants.MOTOR_CONTINUOUS_ROTATION,
+                    save=Constants.SAVE_MOTOR_LIMITS_TO_FLASH,
+                )
 
         print("Starting controller...")
         controller = Controller()
         
         print("Starting kinematics")
-        drive_vel_limit = min(module.drive.velocity_limit for _, module in active_entries)
+        drive_limits = [module.drive.velocity_limit for _, module in active_entries if module.drive_enabled]
+        drive_vel_limit = min(drive_limits) if drive_limits else Constants.DRIVE_MAX_VELOCITY_REV_S
         max_drive_speed = (drive_vel_limit / Constants.DRIVE_MOTOR_GEAR_RATIO) * (math.pi * Constants.WHEEL_DIAMETER)
         effective_max_speed = min(Constants.MAX_SPEED, max_drive_speed)
         if Constants.MAX_SPEED > max_drive_speed:
@@ -218,12 +221,12 @@ async def main():
             # Press Y once after aligning all wheels straight forward to zero steer offsets
             zero_pressed = controller.get_button(XboxMapping.BUTTON_Y)
             if zero_pressed and not prev_zero_pressed:
-                for i, module in enumerate(sw_drive.modules):
-                    module.config.steer_offset_rev = module.steer.position
-                    last_steer_pos[i] = module.steer.position
                 print("Zeroed steer offsets:")
-                for module in sw_drive.modules:
-                    print(f"  {module.config.name}: steer_offset_rev={module.config.steer_offset_rev:.6f}")
+                for i, module in enumerate(sw_drive.modules):
+                    if module.steer_enabled:
+                        module.config.steer_offset_rev = module.steer.position
+                        last_steer_pos[i] = module.steer.position
+                        print(f"  {module.config.name}: steer_offset_rev={module.config.steer_offset_rev:.6f}")
             prev_zero_pressed = zero_pressed
 
             # -- Time delta since last command execution --
@@ -261,10 +264,11 @@ async def main():
                 velocity_y = _slew_limit(velocity_y, target_vy, Constants.MAX_LINEAR_ACCEL, deltatime)
                 clamped_angular_vel = _slew_limit(clamped_angular_vel, target_omega, Constants.MAX_ANGULAR_ACCEL, deltatime)
             
-            # Fill only active modules in their [FL, FR, BR, BL] kinematics slots
+            # Fill only active steer angles in their [FL, FR, BR, BL] kinematics slots
             module_angles = [0.0] * len(all_modules)
             for idx, module in active_entries:
-                module_angles[idx] = Conversions.revolutionsToRadians(module)
+                if module.steer_enabled:
+                    module_angles[idx] = Conversions.revolutionsToRadians(module)
 
             if velocity_x == 0.0 and velocity_y == 0.0 and clamped_angular_vel == 0.0:
                 # Not holding at a fixed position
@@ -289,9 +293,10 @@ async def main():
                     state = states[idx]
                     
                     # Convert desired vals back into units moteus can understand (revolutions, rev/s)
-                    steer_pos = Conversions.radianstoRevolutions(state, module)
-                    drive_vel = Conversions.velocityToRevolutions(state)
-                    last_steer_pos[i] = steer_pos
+                    steer_pos = Conversions.radianstoRevolutions(state, module) if module.steer_enabled else 0.0
+                    drive_vel = Conversions.velocityToRevolutions(state) if module.drive_enabled else 0.0
+                    if module.steer_enabled:
+                        last_steer_pos[i] = steer_pos
                     
                     # State setting for the module, waiting for it to update
                     module.set_state(

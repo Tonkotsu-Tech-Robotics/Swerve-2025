@@ -6,11 +6,11 @@ class SwerveDrive:
         self.transport = transport
         self.modules = modules
 
-        # Makes a lookup table for finding individual motors instantly
+        # Makes a lookup table for finding individual enabled motors instantly
         self.motors_list = {
             motor.id: motor
             for module in self.modules
-            for motor in module.module
+            for motor in module.active_motors
         }
 
     async def update(self):
